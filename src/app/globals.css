@@ -1,0 +1,394 @@
+@import "tailwindcss";
+
+/* Noth tokens — Stripe palette (measured from stripe.com via Sitepeel). Light + dark themes. */
+:root {
+  --canvas: #f6f9fc;
+  --surface: #ffffff;
+  --surface-2: #f5f5ff;
+  --ink: #061b31;
+  --ink-2: #50617a;
+  --ink-3: #64748d;
+  --ink-4: #7d8ba4;
+  --line: #e5edf5;
+  --line-strong: #c9d4e3;
+  --overlay: rgba(83, 58, 253, 0.06);
+  --on-ink: #ffffff;
+
+  --primary: #533afd;
+  --primary-hover: #4032c8;
+  --navy: #0a2540;
+
+  /* accent = Stripe indigo (kept as "ember" so components don't change) */
+  --ember: #533afd;
+  --ember-soft: #ecedfe;
+  --ok: #0e8a5f;
+  --ok-soft: #e3f8ee;
+  --warn: #b26a00;
+  --warn-soft: #fff4dc;
+  --bad: #df1b41;
+  --bad-soft: #ffe8ee;
+
+  /* Stripe's layered card shadow */
+  --shadow-float: 0 13px 27px -5px rgba(50, 50, 93, 0.18), 0 8px 16px -8px rgba(0, 0, 0, 0.22);
+  --shadow-input: 0 0 0 1px rgba(50, 50, 93, 0.1), 0 2px 5px 0 rgba(50, 50, 93, 0.1), 0 1px 1px 0 rgba(0, 0, 0, 0.07);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --canvas: #182032;
+  --surface: #212b40;
+  --surface-2: #2b3752;
+  --ink: #f8fafc;
+  --ink-2: #e2e8f0;
+  --ink-3: #b4c2d4;
+  --ink-4: #8d9db5;
+  --line: #34425e;
+  --line-strong: #4a5b7c;
+  --overlay: rgba(124, 107, 255, 0.18);
+  --on-ink: #131a29;
+
+  --primary: #7463ff;
+  --primary-hover: #6452f7;
+  --navy: #24365c;
+
+  --ember: #8678ff;
+  --ember-soft: rgba(134, 120, 255, 0.22);
+  --ok: #10b981;
+  --ok-soft: rgba(16, 185, 129, 0.2);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.2);
+  --bad: #fb7185;
+  --bad-soft: rgba(251, 113, 133, 0.2);
+
+  --shadow-float: 0 14px 30px -6px rgba(8, 13, 24, 0.45), 0 8px 16px -8px rgba(8, 13, 24, 0.35);
+  --shadow-input: 0 0 0 1px rgba(180, 194, 212, 0.22), 0 2px 8px rgba(8, 13, 24, 0.3);
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .bg-white {
+  background-color: var(--surface);
+}
+[data-theme="dark"] .bg-white\/90 {
+  background-color: rgba(33, 43, 64, 0.92);
+}
+[data-theme="dark"] .bg-white\/80 {
+  background-color: rgba(33, 43, 64, 0.84);
+}
+[data-theme="dark"] .bg-white\/70 {
+  background-color: rgba(33, 43, 64, 0.74);
+}
+[data-theme="dark"] .hover\:bg-white:hover {
+  background-color: var(--surface-2);
+}
+[data-theme="dark"] .noth-keep-light {
+  background-color: #ffffff;
+}
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.75;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-overlay: var(--overlay);
+  --color-on-ink: var(--on-ink);
+  --color-ember: var(--ember);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--ember-soft);
+  --color-navy: var(--navy);
+  --color-ember-soft: var(--ember-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --shadow-float: var(--shadow-float);
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.43;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Instrument-grade numbers (Flighty): every time, price, date, count. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.display {
+  letter-spacing: -0.022em;
+  font-weight: 600;
+}
+
+::selection {
+  background: var(--ember-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
+/* Native date input: keep the picker, drop the chrome. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.pb-safe {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Linear-style range: 4px hairline track, ink fill, 20px thumb with 1px border. */
+.noth-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.noth-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--primary) 0 var(--fill, 50%), var(--line) var(--fill, 50%) 100%);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.noth-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.noth-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.noth-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 120ms ease;
+}
+.noth-range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.noth-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+/* ---------- Map markers (DOM markers over MapLibre) ---------- */
+.maplibregl-map { font-family: var(--font-sans); }
+.maplibregl-ctrl-attrib { font-size: 10px; background: color-mix(in srgb, var(--surface) 80%, transparent) !important; }
+.maplibregl-ctrl-attrib a { color: var(--ink-3) !important; }
+
+.noth-photo-pin {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  transition: transform 160ms cubic-bezier(.2,.9,.3,1.3);
+}
+.noth-photo-pin:hover { transform: translateY(-3px) scale(1.06); }
+.noth-photo-pin img, .noth-photo-pin i {
+  width: 46px; height: 46px; border-radius: 999px; object-fit: cover; display: block;
+  border: 3px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,.28); background: var(--surface-2);
+}
+.noth-photo-pin b {
+  font: 600 11px/1 var(--font-sans); color: #fff; background: rgba(20,20,20,.78);
+  padding: 4px 7px; border-radius: 999px; white-space: nowrap; backdrop-filter: blur(6px);
+}
+.noth-origin { display: flex; align-items: center; gap: 6px; }
+.noth-origin b {
+  font: 600 12px/1 var(--font-sans); color: var(--ink); background: rgba(255,255,255,.92);
+  padding: 6px 9px; border-radius: 999px; box-shadow: 0 4px 14px rgba(6,27,49,.25); white-space: nowrap;
+}
+.noth-origin span {
+  display: block; width: 12px; height: 12px; border-radius: 999px; background: var(--ink);
+  border: 3px solid #fff; box-shadow: 0 0 0 6px color-mix(in srgb, var(--ember) 25%, transparent);
+}
+.noth-focus { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.noth-focus span {
+  width: 16px; height: 16px; border-radius: 999px; background: var(--ember); border: 3px solid #fff;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ember) 60%, transparent); animation: noth-pulse 1.6s infinite;
+}
+.noth-focus b { font: 600 12px/1 var(--font-sans); background: var(--ink); color: var(--on-ink); padding: 6px 9px; border-radius: 999px; transform: translateY(-46px); position: absolute; white-space: nowrap; }
+@keyframes noth-pulse { 0% { box-shadow: 0 0 0 0 rgba(232,84,43,.55); } 100% { box-shadow: 0 0 0 18px rgba(232,84,43,0); } }
+
+.noth-stop {
+  width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; cursor: pointer;
+  background: var(--c); color: #fff; font: 600 12px/1 var(--font-mono); border: 2px solid #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,.25); transition: transform 160ms ease, opacity 160ms ease;
+}
+.noth-stop.is-place { width: 28px; height: 28px; background: var(--navy); }
+.noth-stop.is-meal { width: 22px; height: 22px; background: #fff; color: var(--c); border-color: var(--c); }
+.noth-stop.is-dim { opacity: .28; transform: scale(.75); }
+.noth-stop.is-focus { transform: scale(1.35); z-index: 5; }
+.noth-stop:hover { transform: scale(1.15); }
+
+.noth-price {
+  height: 28px; padding: 0 10px; border-radius: 999px; background: var(--surface); color: var(--ink);
+  font: 600 12px/28px var(--font-mono); box-shadow: 0 2px 8px rgba(0,0,0,.18), 0 0 0 1px var(--line);
+  cursor: pointer; white-space: nowrap; transition: transform 140ms ease, background 140ms ease;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.noth-price:hover { transform: scale(1.08); z-index: 4; }
+.noth-price.is-empty { width: 28px; padding: 0; justify-content: center; color: var(--ink-3); }
+.noth-price.is-selected { background: var(--ink); color: var(--on-ink); transform: scale(1.1); z-index: 6; }
+.noth-price.is-base { background: var(--ember); color: #fff; }
+
+/* Photo shimmer while images load */
+.noth-img { background: var(--surface-2); }
+@keyframes noth-shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+.noth-skel {
+  background: linear-gradient(90deg, var(--surface-2) 0, var(--overlay) 50%, var(--surface-2) 100%);
+  background-size: 400px 100%; animation: noth-shimmer 1.2s infinite linear;
+}
+
+/* ---------- Globe backdrop: bright, airy daylight sky so the real Earth is the hero ---------- */
+.noth-space {
+  background:
+    radial-gradient(55% 55% at 55% 50%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(80% 70% at 100% 0%, #e7e4ff 0%, rgba(231, 228, 255, 0) 60%),
+    radial-gradient(70% 60% at 0% 100%, #dff3ee 0%, rgba(223, 243, 238, 0) 60%),
+    linear-gradient(180deg, #eef3fb 0%, #e4ecf8 100%);
+}
+
+/* ---------- Panels: soft light gradient (indigo → blush → canvas), readable navy text on top ---------- */
+.noth-panel {
+  background:
+    radial-gradient(120% 60% at 0% 0%, #ecebff 0%, rgba(236, 235, 255, 0) 60%),
+    radial-gradient(90% 50% at 100% 8%, #ffeef4 0%, rgba(255, 238, 244, 0) 60%),
+    linear-gradient(180deg, #f8f8ff 0%, #f6f9fc 55%, #f6f9fc 100%);
+}
+
+/* Text fields show focus on their container (ring), never a boxy outline inside it. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+.noth-plane {
+  width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
+  background: #0b6b43; color: #fff; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.35), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+.noth-plane svg { width: 15px; height: 15px; transition: transform 80ms linear; }
+
+.noth-mover { display: grid; place-items: center; filter: drop-shadow(0 6px 8px rgba(6, 27, 49, 0.45)); }
+.noth-mover.is-walk { width: 32px; height: 32px; color: #fff; border-radius: 999px; background: #0e8a5f; box-shadow: 0 0 0 4px rgba(14, 138, 95, 0.25), 0 8px 18px rgba(6, 27, 49, 0.35); }
+
+.noth-finish span {
+  display: block; width: 18px; height: 18px; border-radius: 999px 999px 999px 0; transform: rotate(-45deg);
+  background: #0e8a5f; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.3);
+}
+
+/* Landing hero: soft daylight wash (no globe, no navy) */
+.noth-hero {
+  background:
+    radial-gradient(60% 80% at 100% 0%, #ecebff 0%, rgba(236, 235, 255, 0) 60%),
+    radial-gradient(50% 70% at 0% 100%, #fff0f4 0%, rgba(255, 240, 244, 0) 60%),
+    linear-gradient(180deg, #f8f9ff 0%, #ffffff 100%);
+}
+
+/* Landing marquee */
+@keyframes noth-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.noth-marquee { animation: noth-marquee 45s linear infinite; }
+.noth-marquee:hover { animation-play-state: paused; }
+
+/* Rotating destination word: one element, re-keyed each swap, slides in (no exit state to get stuck). */
+@keyframes noth-word-in { from { transform: translateY(40%) rotate(-2deg); opacity: 0; } to { transform: translateY(0) rotate(-2deg); opacity: 1; } }
+.noth-word { transform: rotate(-2deg); animation: noth-word-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+/* Home background: subtle light gradient — not white, not dark */
+.noth-home {
+  background:
+    radial-gradient(70% 55% at 100% 0%, #d3ccff 0%, rgba(211, 204, 255, 0) 72%),
+    radial-gradient(60% 50% at 0% 18%, #ffd3e8 0%, rgba(255, 211, 232, 0) 72%),
+    radial-gradient(70% 50% at 50% 100%, #cdeedd 0%, rgba(205, 238, 221, 0) 72%),
+    radial-gradient(45% 35% at 85% 60%, #e4f7a8 0%, rgba(228, 247, 168, 0) 70%),
+    linear-gradient(180deg, #efecff 0%, #eef3fa 100%);
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] .noth-home {
+  background:
+    radial-gradient(70% 55% at 100% 0%, rgba(134, 120, 255, 0.26) 0%, rgba(134, 120, 255, 0) 72%),
+    radial-gradient(60% 50% at 0% 18%, rgba(255, 79, 163, 0.16) 0%, rgba(255, 79, 163, 0) 72%),
+    radial-gradient(70% 50% at 50% 100%, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0) 72%),
+    linear-gradient(180deg, #1a2338 0%, #1d273d 100%);
+  background-attachment: fixed;
+}
+
+[data-theme="dark"] .noth-panel {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(134, 120, 255, 0.18) 0%, rgba(134, 120, 255, 0) 60%),
+    radial-gradient(90% 50% at 100% 8%, rgba(255, 79, 163, 0.12) 0%, rgba(255, 79, 163, 0) 60%),
+    linear-gradient(180deg, #1c253b 0%, #182032 100%);
+}
+
+[data-theme="dark"] .noth-space {
+  background:
+    radial-gradient(80% 70% at 100% 0%, rgba(134, 120, 255, 0.24) 0%, rgba(134, 120, 255, 0) 60%),
+    radial-gradient(70% 60% at 0% 100%, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0) 60%),
+    linear-gradient(180deg, #182032 0%, #1f2b44 100%);
+}
+
+[data-theme="dark"] .noth-origin b {
+  background: rgba(33, 43, 64, 0.92);
+}
+
