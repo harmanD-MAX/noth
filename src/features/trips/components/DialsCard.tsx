@@ -52,7 +52,7 @@ export function DialsCard({ trip }: { trip: Trip }) {
             <div className="truncate text-[14px] font-semibold">{c.v}</div>
           </div>
         ))}
-        <div className={cn("grid place-items-center border-l border-line px-3 transition-colors", open ? "bg-primary text-white" : "text-ink-2")}>
+        <div className={cn("grid place-items-center border-l border-line px-3 transition-colors", open ? "bg-primary text-on-primary" : "text-ink-2")}>
           <SlidersHorizontal size={17} />
         </div>
       </button>

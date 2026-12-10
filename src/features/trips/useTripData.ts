@@ -285,7 +285,17 @@ export function useTripData(trip: Trip | null | undefined, activeDay = 0) {
       : null;
   const flights = useApi<FlightsResult>(flightsUrl);
 
+  // The plan is final once places are in, the stay search has settled (it re-centres every day on your hotel),
+  // and every day has stops. Before that, a reel would show a half-built trip.
+  const planReady =
+    !!places.data &&
+    places.data.sights.length > 0 &&
+    !(hotelsRes.loading && !hotelsRes.data) &&
+    finalPlan.length >= days &&
+    finalPlan.every((day) => day.stops.some((st) => st.slot === "sight"));
+
   return {
+    planReady,
     loadingPlaces: places.loading && (!places.data || places.data.sights.length === 0),
     placesError: places.error && !places.data ? places.error : null,
     offlineCopy: places.stale,

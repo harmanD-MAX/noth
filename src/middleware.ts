@@ -23,10 +23,12 @@ const RULES: Rule[] = [
   { name: "restore", match: (p) => p.startsWith("/api/backup/restore"), limit: 10, windowMs: 10 * MIN },
   // Quota-spending reads: one person planning a trip needs a few dozen of these at most.
   { name: "search", match: (p) => p.startsWith("/api/geo/") || p.startsWith("/api/airports"), limit: 90, windowMs: MIN },
-  { name: "places", match: (p) => p === "/api/places" || p === "/api/destination" || p === "/api/picks", limit: 30, windowMs: MIN },
+  { name: "places", match: (p) => p === "/api/places" || p === "/api/destination" || p === "/api/picks" || p === "/api/discover", limit: 30, windowMs: MIN },
   { name: "hotels", match: (p) => p.startsWith("/api/hotels"), limit: 40, windowMs: MIN },
-  { name: "flights", match: (p) => p === "/api/flights", limit: 20, windowMs: MIN },
+  { name: "flights", match: (p) => p === "/api/flights" || p === "/api/flights/route", limit: 40, windowMs: MIN },
   { name: "routing", match: (p) => p === "/api/route" || p === "/api/legs", limit: 120, windowMs: MIN },
+  { name: "reels", match: (p, m) => p === "/api/reels" && m === "POST", limit: 6, windowMs: 10 * MIN },
+  { name: "season", match: (p) => p === "/api/season", limit: 90, windowMs: MIN },
   { name: "out", match: (p) => p === "/api/out", limit: 60, windowMs: MIN },
   { name: "api", match: () => true, limit: 600, windowMs: MIN },
 ];
@@ -43,7 +45,8 @@ export function middleware(req: NextRequest) {
       return NextResponse.json({ error: "cross_origin" }, { status: 403 });
     }
     const len = Number(req.headers.get("content-length") ?? 0);
-    if (len > MAX_BODY) return NextResponse.json({ error: "too_large" }, { status: 413 });
+    const isReel = pathname === "/api/reels" && method === "POST"; // videos: the route enforces its own 40 MB cap
+    if (len > MAX_BODY && !isReel) return NextResponse.json({ error: "too_large" }, { status: 413 });
   }
 
   const ip = clientKey(req.headers);

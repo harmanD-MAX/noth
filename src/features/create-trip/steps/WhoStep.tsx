@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Footprints, Minus, Plus, Users } from "lucide-react";
+import { Car, Footprints, Minus, Plane, Plus, Users } from "lucide-react";
 import type { TripMode } from "@/features/trips/schema";
 import type { Airport } from "@/features/data/types";
 import { AirportPicker } from "@/features/search/AirportPicker";
@@ -14,6 +14,14 @@ interface Props {
   onChange: (mode: TripMode, travelers: number) => void;
   origin: Airport | null;
   onOrigin: (a: Airport) => void;
+  /** set when you came from "No idea where?" with your real location: lets you drive instead of fly */
+  home?: { name: string };
+  travel?: "fly" | "drive";
+  onTravel?: (t: "fly" | "drive") => void;
+  /** false when the destination has no airport of its own worth flying to (e.g. Srinagar → Pahalgam) */
+  canFly?: boolean;
+  /** destination name, for the "no flight needed" line */
+  destName?: string;
 }
 
 const OPTIONS = [
@@ -31,7 +39,7 @@ const OPTIONS = [
   },
 ];
 
-export function WhoStep({ mode, travelers, onChange, origin, onOrigin }: Props) {
+export function WhoStep({ mode, travelers, onChange, origin, onOrigin, home, travel = "fly", onTravel, canFly = true, destName }: Props) {
   return (
     <div>
       <h1 className="display text-[28px] leading-[1.15]">Who’s going?</h1>
@@ -55,7 +63,7 @@ export function WhoStep({ mode, travelers, onChange, origin, onOrigin }: Props) 
               <span
                 className={cn(
                   "grid h-10 w-10 shrink-0 place-items-center rounded-[12px] transition-colors",
-                  active ? "bg-primary text-white" : "bg-surface-2 text-ink-2",
+                  active ? "bg-primary text-on-primary" : "bg-surface-2 text-ink-2",
                 )}
               >
                 <Icon size={19} strokeWidth={1.75} />
@@ -100,7 +108,46 @@ export function WhoStep({ mode, travelers, onChange, origin, onOrigin }: Props) 
         </motion.div>
       )}
 
-      <div className="mt-3">
+      {home && onTravel && !canFly && (
+        <div className="noth-glass mt-3 flex items-center gap-3 rounded-[20px] px-4 py-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-ink text-on-ink">
+            <Car size={18} />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-semibold">Road trip from {home.name}</span>
+            <span className="block text-[13px] text-ink-3">No flight needed{destName ? `, ${destName} is a drive away` : ""}.</span>
+          </span>
+        </div>
+      )}
+
+      {home && onTravel && canFly && (
+        <div className="noth-glass mt-3 rounded-[20px] p-1.5">
+          <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-ink-3">Getting there</div>
+          <div className="grid grid-cols-2 gap-1">
+            {(
+              [
+                ["drive", Car, `Drive from ${home.name}`],
+                ["fly", Plane, origin ? `Fly from ${origin.code}` : "Fly"],
+              ] as const
+            ).map(([k, Icon, label]) => (
+              <button
+                key={k}
+                onClick={() => onTravel(k)}
+                className={cn(
+                  "relative inline-flex h-11 items-center justify-center gap-2 truncate rounded-[14px] px-3 text-[14px] font-medium transition-colors",
+                  travel === k ? "text-on-ink" : "text-ink-2 hover:text-ink",
+                )}
+              >
+                {travel === k && <motion.span layoutId="travel-pill" className="absolute inset-0 rounded-[14px] bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                <Icon size={16} className="relative shrink-0" />
+                <span className="relative truncate">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className={cn("mt-3", home && travel === "drive" && "hidden")}>
         <AirportPicker value={origin} onChange={onOrigin} />
         <p className="mt-1.5 px-1 text-[12px] text-ink-4">
           {mode === "group" ? "Your airport. Friends add theirs when they join." : "Used to find the cheapest days to fly."}

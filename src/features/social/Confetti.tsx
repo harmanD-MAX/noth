@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 
-const COLORS = ["#533afd", "#ff6ec7", "#22c55e", "#f5a623", "#00d4ff", "#c4f042"];
+const COLORS = ["#ff5a1f", "#ff6ec7", "#22c55e", "#f5a623", "#00d4ff", "#c4f042"];
 
 /** A short burst of confetti each time `fire` increments. Respects reduced motion. */
 export function Confetti({ fire }: { fire: number }) {

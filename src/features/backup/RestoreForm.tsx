@@ -57,7 +57,7 @@ export function RestoreForm() {
               className="num mt-4 h-12 w-full rounded-[12px] border border-line px-3 text-[16px] tracking-[0.04em] outline-none focus:border-primary"
             />
             {err && <p className="mt-2 text-[13px] text-bad">{err}</p>}
-            <button onClick={go} disabled={busy || code.length < 20} className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-primary font-semibold text-white disabled:bg-ink-4">
+            <button onClick={go} disabled={busy || code.length < 20} className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-primary font-semibold text-on-primary disabled:bg-ink-4">
               {busy && <Loader2 size={16} className="animate-spin" />} Restore my trips
             </button>
           </div>

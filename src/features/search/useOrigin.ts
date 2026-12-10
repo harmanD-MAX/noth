@@ -24,11 +24,12 @@ export async function airportFromDevice(): Promise<Airport | null> {
 export async function resolveHomeAirport(): Promise<Airport | null> {
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved) return JSON.parse(saved) as Airport;
+    const a = saved ? (JSON.parse(saved) as Airport) : null;
+    if (a && !/\(all airports\)/.test(a.name)) return a;
   } catch {}
   const a =
     (await airportFromDevice().catch(() => null)) ??
-    (await fetch("/api/whereami")
+    (await fetch("/api/whereami", { cache: "no-cache" })
       .then((r) => (r.ok ? (r.json() as Promise<{ airport: Airport | null }>) : null))
       .then((d) => d?.airport ?? null)
       .catch(() => null));
@@ -60,8 +61,10 @@ export function useOrigin() {
     try {
       localStorage.removeItem("noth.origin"); // old key (could hold a test choice)
       const saved = localStorage.getItem(KEY);
-      if (saved) {
-        setOriginState(JSON.parse(saved) as Airport);
+      const a = saved ? (JSON.parse(saved) as Airport) : null;
+      // An old guess saved as a city code ("YEA … (all airports)") isn't a real airport: look again.
+      if (a && !/\(all airports\)/.test(a.name)) {
+        setOriginState(a);
         setSource("saved");
         return;
       }
@@ -70,7 +73,7 @@ export function useOrigin() {
     void airportFromDevice().then((a) => {
       if (!alive) return;
       if (a) return setOrigin(a, "location");
-      fetch("/api/whereami")
+      fetch("/api/whereami", { cache: "no-cache" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { airport: Airport | null } | null) => {
           if (alive && d?.airport) {

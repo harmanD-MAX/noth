@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, LogOut, Pencil, ShieldCheck, Sparkles, UserCheck, X } from "lucide-react";
+import { Check, ChevronDown, LogOut, Pencil, Plane, ShieldCheck, UserCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { setNick } from "@/features/social/client";
@@ -169,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       {/* Toast banner for OAuth status or errors */}
       {authBanner && (
-        <div className="fixed bottom-4 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-full border border-white/15 bg-[#061b31] px-4 py-2.5 text-[13px] text-white shadow-xl">
+        <div className="fixed bottom-4 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-3 rounded-full border border-white/15 bg-ink px-4 py-2.5 text-[13px] text-on-ink shadow-xl">
           <span>{authBanner}</span>
           <button onClick={() => setAuthBanner(null)} aria-label="Dismiss" className="text-white/70 hover:text-white">
             <X size={15} />
@@ -177,80 +177,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      {/* Styled Google Auth Box */}
+      {/* Sign-in box */}
       {loginNext !== null && !user && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-md [animation:noth-fade_200ms_ease-out_both]"
           onClick={() => setLoginNext(null)}
         >
           <div
-            className="w-full max-w-[420px] overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_24px_70px_-15px_rgba(6,27,49,0.5)]"
+            className="relative w-full max-w-[400px] rounded-[28px] border border-line bg-surface p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.35)] [animation:noth-rise_380ms_cubic-bezier(.2,.9,.3,1.05)_both]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="noth-login-title"
           >
-            {/* Editorial gradient banner */}
-            <div className="relative bg-gradient-to-br from-[#061b31] via-[#1b1a4e] to-[#533afd] px-6 pt-6 pb-5 text-white">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-baseline gap-[2px] text-[18px] font-semibold tracking-[-0.03em] text-white">
-                  noth<span className="inline-block h-[5px] w-[5px] rounded-full bg-[#D7FF3D]" aria-hidden />
-                </span>
-                <button
-                  onClick={() => setLoginNext(null)}
-                  aria-label="Close"
-                  className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
-                >
-                  <X size={16} />
-                </button>
+            <button
+              onClick={() => setLoginNext(null)}
+              aria-label="Close"
+              className="absolute top-4 right-4 grid h-9 w-9 place-items-center rounded-full text-ink-3 transition hover:bg-surface-2 hover:text-ink"
+            >
+              <X size={18} />
+            </button>
+
+            <span className="grid h-12 w-12 place-items-center rounded-[16px] bg-ember-soft text-ember">
+              <Plane size={22} className="-rotate-12" />
+            </span>
+            <h2 id="noth-login-title" className="mt-5 text-[26px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">
+              Save your trip
+            </h2>
+            <p className="mt-2 text-[15px] leading-[1.5] text-ink-3">Sign in once and your plans follow you to every device.</p>
+
+            {configured ? (
+              <a
+                href={`/api/auth/google?next=${encodeURIComponent(loginNext)}`}
+                className="mt-6 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-surface text-[15px] font-medium text-ink transition hover:border-ink hover:bg-surface-2 active:scale-[0.99]"
+              >
+                <GoogleMark size={18} />
+                <span>Continue with Google</span>
+              </a>
+            ) : (
+              <div className="mt-6 rounded-[14px] border border-warn/30 bg-warn-soft p-3.5 text-[13px] text-ink">
+                Add <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> to <code>.env.local</code>, then restart the server.
               </div>
-              <span className="mt-4 inline-flex items-center gap-1 rounded-full bg-[#D7FF3D] px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-[#061b31]">
-                <Sparkles size={11} /> FAST SIGN-IN
-              </span>
-              <h2 id="noth-login-title" className="display mt-2 text-[24px] leading-tight text-white">
-                Save & build your trip
-              </h2>
-              <p className="mt-1 text-[13px] text-white/75">
-                One tap with Google — your plans follow you everywhere.
-              </p>
-            </div>
+            )}
 
-            <div className="p-6">
-              <ul className="grid gap-2.5 text-[13px] text-ink-2">
-                <li className="flex items-center gap-2.5">
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ok-soft text-ok">
-                    <Check size={12} strokeWidth={2.5} />
-                  </span>
-                  <span>Your chosen name shows when you share trips</span>
+            <ul className="mt-6 grid gap-2.5 border-t border-line pt-5 text-[13px] text-ink-2">
+              {["Your name shows when you share trips", "Friends join and vote with just a name", "Trips sync across all your devices"].map((t) => (
+                <li key={t} className="flex items-center gap-2.5">
+                  <Check size={15} strokeWidth={2.5} className="shrink-0 text-ok" />
+                  {t}
                 </li>
-                <li className="flex items-center gap-2.5">
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-ok-soft text-ok">
-                    <Check size={12} strokeWidth={2.5} />
-                  </span>
-                  <span>Friends join & vote with just a name — no login needed</span>
-                </li>
-              </ul>
+              ))}
+            </ul>
 
-              {configured ? (
-                <a
-                  href={`/api/auth/google?next=${encodeURIComponent(loginNext)}`}
-                  className="mt-5 flex h-12 w-full items-center justify-center gap-3 rounded-full bg-[#061b31] px-5 text-[15px] font-semibold text-white shadow-[0_8px_20px_-6px_rgba(83,58,253,0.45)] transition hover:brightness-110 dark:bg-white dark:text-[#061b31]"
-                >
-                  <span className="grid h-6 w-6 place-items-center rounded-full bg-white">
-                    <GoogleMark size={14} />
-                  </span>
-                  <span>Continue with Google</span>
-                </a>
-              ) : (
-                <div className="mt-5 rounded-[14px] border border-amber-400/50 bg-warn-soft p-3.5 text-[13px] text-ink">
-                  Add <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> to <code>.env.local</code>, then restart the server.
-                </div>
-              )}
-
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-4">
-                <ShieldCheck size={12} /> Only your email & name are stored. Never posted.
-              </p>
-            </div>
+            <p className="mt-5 flex items-center gap-1.5 text-[12px] text-ink-4">
+              <ShieldCheck size={13} /> We only keep your email and name. Never posted.
+            </p>
           </div>
         </div>
       )}
@@ -258,50 +239,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {/* Styled "What should we call you?" modal after Google authentication */}
       {editingName && user && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-md [animation:noth-fade_200ms_ease-out_both]"
           onClick={() => !mustName && setEditingName(false)}
         >
           <form
             onSubmit={saveName}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[420px] overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_24px_70px_-15px_rgba(6,27,49,0.5)]"
+            className="w-full max-w-[400px] overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_30px_80px_-20px_rgba(0,0,0,0.35)] [animation:noth-rise_380ms_cubic-bezier(.2,.9,.3,1.05)_both]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="noth-name-title"
           >
-            <div className="bg-gradient-to-br from-[#061b31] via-[#1b1a4e] to-[#533afd] px-6 pt-6 pb-5 text-white">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium text-white/95 backdrop-blur">
-                  <UserCheck size={12} className="text-[#D7FF3D]" /> {user.email}
-                </span>
-                {!mustName && (
-                  <button
-                    type="button"
-                    onClick={() => setEditingName(false)}
-                    aria-label="Close"
-                    className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-              </div>
-              <h2 id="noth-name-title" className="display mt-3 text-[24px] leading-tight text-white">
+            <div className="relative px-7 pt-7">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-[12px] text-ink-3">
+                <UserCheck size={13} /> {user.email}
+              </span>
+              {!mustName && (
+                <button
+                  type="button"
+                  onClick={() => setEditingName(false)}
+                  aria-label="Close"
+                  className="absolute top-4 right-4 grid h-9 w-9 place-items-center rounded-full text-ink-3 transition hover:bg-surface-2 hover:text-ink"
+                >
+                  <X size={18} />
+                </button>
+              )}
+              <h2 id="noth-name-title" className="mt-4 text-[26px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">
                 What should we call you?
               </h2>
-              <p className="mt-1 text-[13px] text-white/75">
-                Shown when you share trips and on your crew list.
-              </p>
+              <p className="mt-2 text-[15px] text-ink-3">Shown when you share trips and on your crew list.</p>
             </div>
 
-            <div className="p-6">
-              <label className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3">
+            <div className="p-7 pt-5">
+              <label className="block text-[13px] font-medium text-ink-2">
                 Display name
                 <input
                   autoFocus
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value.replace(/[^\p{L}\p{N} ._'-]/gu, "").slice(0, 30))}
                   placeholder="e.g. Harman"
-                  className="mt-2 h-12 w-full rounded-[14px] border border-line-strong bg-surface-2 px-4 text-[16px] font-medium text-ink outline-none transition focus:border-primary"
+                  className="mt-2 h-12 w-full rounded-[14px] border border-line-strong bg-surface px-4 text-[16px] text-ink outline-none transition focus:border-ink"
                 />
               </label>
               {nameErr && <p className="mt-2 text-[13px] text-bad">{nameErr}</p>}
@@ -339,7 +316,7 @@ export function NavAuthButton({ compact = false }: { compact?: boolean }) {
         type="button"
         onClick={() => requireSignIn()}
         className={cn(
-          "inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#533afd] to-[#7c3aed] font-semibold text-white shadow-[0_6px_18px_-4px_rgba(83,58,253,0.55)] transition hover:brightness-110 active:scale-[0.98]",
+          "inline-flex items-center gap-2 rounded-full bg-ink font-medium text-on-ink transition hover:opacity-85 active:scale-[0.98]",
           compact ? "h-9 pr-3.5 pl-1.5 text-[13px]" : "h-10 pr-4 pl-2 text-[14px]",
         )}
       >
@@ -361,7 +338,7 @@ export function NavAuthButton({ compact = false }: { compact?: boolean }) {
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "inline-flex items-center gap-2 rounded-full border border-line bg-surface-2/90 pr-2.5 pl-1.5 font-medium text-ink transition hover:border-primary/50 hover:bg-surface",
-          compact ? "h-9 text-[13px]" : "h-10 text-[14px]",
+          compact ? "h-9 text-[13px] max-sm:pr-1.5" : "h-10 text-[14px]",
         )}
       >
         <span className="relative shrink-0">
@@ -369,12 +346,13 @@ export function NavAuthButton({ compact = false }: { compact?: boolean }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={user.avatar} alt="" referrerPolicy="no-referrer" className="h-6 w-6 rounded-full object-cover" />
           ) : (
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[12px] font-semibold text-white">{initial}</span>
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-[12px] font-semibold text-on-primary">{initial}</span>
           )}
           <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-ok" aria-hidden />
         </span>
-        <span className="max-w-[110px] truncate">{label}</span>
-        <ChevronDown size={14} className="text-ink-3" />
+        {/* On phones the compact pill is just the avatar, so the planning progress bar has room. */}
+        <span className={cn("max-w-[110px] truncate", compact && "max-sm:hidden")}>{label}</span>
+        <ChevronDown size={14} className={cn("text-ink-3", compact && "max-sm:hidden")} />
       </button>
 
       {open && (

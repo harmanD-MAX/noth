@@ -20,7 +20,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, readout, hi
   const id = useId();
   const fill = `${((value - min) / (max - min)) * 100}%`;
   return (
-    <div className="rounded-[16px] border border-line bg-surface p-4">
+    <div className="noth-glass rounded-[20px] px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-[13px] font-medium text-ink-3">
           {label}
@@ -35,7 +35,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, readout, hi
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="noth-range mt-2"
+        className="noth-range mt-1"
         style={{ "--fill": fill } as CSSProperties}
       />
       {ends && (
@@ -44,7 +44,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, readout, hi
           <span>{ends[1]}</span>
         </div>
       )}
-      {hint && <p className="mt-2 text-[13px] text-ink-3">{hint}</p>}
+      {hint && <p className="mt-1 text-[13px] text-ink-3">{hint}</p>}
     </div>
   );
 }

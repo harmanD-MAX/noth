@@ -96,7 +96,15 @@ export function BottomSheet({ header, children, snap, onSnap, onInset }: Props) 
         </button>
         <div className="pt-2">{header}</div>
       </div>
-      <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(24px,env(safe-area-inset-bottom))]")}>
+      {/*
+        The sheet is always `full` tall and slid down for half/peek, so part of it sits below the screen.
+        Pad the scroll area by that hidden amount, or the last items (plan stops, stays, flights) can never
+        be scrolled into view.
+      */}
+      <div
+        className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain px-4")}
+        style={{ paddingBottom: `calc(${Math.round(offsetFor(snap))}px + max(24px, env(safe-area-inset-bottom)))` }}
+      >
         {children}
       </div>
     </motion.section>

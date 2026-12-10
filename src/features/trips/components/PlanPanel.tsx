@@ -6,7 +6,7 @@ import { outLink } from "@/features/stays/links";
 import { wm } from "@/lib/img";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Pencil } from "lucide-react";
+import { Pencil, Instagram } from "lucide-react";
 import { EditDaySheet } from "./EditDaySheet";
 import type { PlanEdits } from "../schema";
 import { BedDouble, Coffee, ExternalLink, Landmark, Moon, Mountain, Plane, Play, Sparkles, Utensils, X } from "lucide-react";
@@ -18,6 +18,7 @@ import { DAY_COLORS, type DayPlan, type PlanStop, type RankedStay } from "@/feat
 import type { PoiCategory } from "@/features/data/types";
 import type { Trip } from "../schema";
 import { LegConnector, type LegInfo } from "./LegConnector";
+import { PanelLoader } from "./LoadingFlight";
 
 const CAT: Record<PoiCategory, { label: string; icon: typeof Landmark }> = {
   culture: { label: "Culture", icon: Landmark },
@@ -288,7 +289,17 @@ function TimelineRow({
             className={cn("flex w-full items-center gap-3 rounded-[12px] px-2 py-2 text-left transition-colors", focused ? "bg-ember-soft" : "hover:bg-surface-2")}
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] leading-tight font-semibold text-ink">{title}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="truncate text-[15px] leading-tight font-semibold text-ink">{title}</span>
+                {slot === "sight" && poi.photo && poi.category === "nature" && poi.popularity >= 0.1 && poi.popularity < 0.5 && (
+                  <span
+                    title="Hidden gem: scenic and less crowded, great for your reel"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                  >
+                    <Instagram size={10} strokeWidth={2.6} /> Reel spot
+                  </span>
+                )}
+              </span>
               {meta && <span className="mt-0.5 block truncate text-[12px] text-ink-3">{meta}</span>}
             </span>
             {poi.photo ? (
@@ -308,7 +319,7 @@ function TimelineRow({
               className={cn(
                 "mt-1 ml-2 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors",
                 playState === "next" || playState === "playing"
-                  ? "bg-primary text-white shadow-[0_0_0_4px_rgba(83,58,253,0.15)]"
+                  ? "bg-primary text-on-primary shadow-[0_0_0_4px_rgba(255,90,31,0.15)]"
                   : "border border-line bg-white text-ink-2 hover:border-primary hover:text-primary",
               )}
             >
@@ -428,21 +439,7 @@ function Empty({ title, body }: { title: string; body: string }) {
 }
 
 function PlanSkeleton() {
-  return (
-    <div className="grid gap-2">
-      <p className="text-[13px] text-ink-3">Finding the best places, food and routes…</p>
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="flex items-center gap-3 rounded-[12px] bg-white p-2">
-          <div className="noth-skel h-3 w-10 rounded" />
-          <div className="flex-1">
-            <div className="noth-skel h-4 w-2/3 rounded" />
-            <div className="noth-skel mt-2 h-3 w-1/3 rounded" />
-          </div>
-          <div className="noth-skel h-11 w-11 rounded-[10px]" />
-        </div>
-      ))}
-    </div>
-  );
+  return <PanelLoader lines={["Finding the best places", "Checking opening hours", "Planning lunch near your stops", "Drawing your routes"]} />;
 }
 
 function nextName(s: PlanStop): string {

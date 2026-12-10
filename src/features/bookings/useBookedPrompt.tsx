@@ -58,7 +58,7 @@ export function useBookedPrompt(onConfirm: (b: Booking) => void) {
                 onConfirm({ ...ask, at: Date.now() });
                 setAsk(null);
               }}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-primary text-[14px] font-semibold text-white hover:bg-primary-hover"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-primary text-[14px] font-semibold text-on-primary hover:bg-primary-hover"
             >
               <PartyPopper size={16} /> Yes, booked
             </button>

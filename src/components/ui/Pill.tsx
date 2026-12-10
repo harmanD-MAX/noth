@@ -17,7 +17,7 @@ export function Pill({ tone = "neutral", children, className }: { tone?: Tone; c
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[12px] font-medium leading-none",
+        "inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[12px] font-medium leading-none",
         tones[tone],
         className,
       )}

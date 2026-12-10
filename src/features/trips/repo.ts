@@ -16,6 +16,8 @@ export async function createTrip(draftInput: TripDraft, ownerDeviceId: string): 
     name: `${draft.destination.name} · ${fmtRange(draft.startDate, draft.endDate)}`,
     destination: draft.destination,
     origin: draft.origin,
+    travel: draft.travel,
+    home: draft.home,
     startDate: draft.startDate,
     endDate: draft.endDate,
     mode: draft.mode,

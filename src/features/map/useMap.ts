@@ -19,7 +19,7 @@ export const STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
  *    worldwide; colourful, with real 3D buildings). VersaTiles was prettier but its tile host is slow.
  */
 const MAPTILER_KEY = process.env.NEXT_PUBLIC_MAPTILER_KEY;
-function streetStyle(dark: boolean): string {
+export function streetStyle(dark: boolean): string {
   if (MAPTILER_KEY) {
     return `https://api.maptiler.com/maps/streets-v2${dark ? "-dark" : ""}/style.json?key=${MAPTILER_KEY}`;
   }

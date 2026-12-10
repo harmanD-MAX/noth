@@ -87,7 +87,7 @@ export async function nearestAirport(name: string, lat: number, lng: number): Pr
 }
 
 export async function airportByLocation(lat: number, lng: number, radiusKm = 250): Promise<Airport | null> {
-  return cached(`wd:airport:v3:${radiusKm}:${lat.toFixed(2)},${lng.toFixed(2)}`, { ttl: 60 * DAY, keep: (v) => v !== null }, async () => {
+  return cached(`wd:airport:v4:${radiusKm}:${lat.toFixed(2)},${lng.toFixed(2)}`, { ttl: 60 * DAY, keep: (v) => v !== null }, async () => {
     const rows = await sparql(
       `SELECT ?item ?iata ?label ?city ?dist ?links ?lat ?lon WHERE {
         SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${lng} ${lat})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${radiusKm}" . bd:serviceParam wikibase:distance ?dist }
@@ -96,10 +96,14 @@ export async function airportByLocation(lat: number, lng: number, radiusKm = 250
         ?item rdfs:label ?label FILTER(LANG(?label) = "en")
         OPTIONAL { ?item wdt:P931 ?c . ?c rdfs:label ?city FILTER(LANG(?city) = "en") }
         BIND(geof:latitude(?loc) AS ?lat) BIND(geof:longitude(?loc) AS ?lon)
-      } ORDER BY ?dist LIMIT 1`,
+      } ORDER BY ?dist LIMIT 8`,
       15_000,
     );
-    const b = rows[0];
+    // Not just the closest: a big, well-connected airport a little further away beats a tiny one next door
+    // (Gurdaspur → Amritsar, not Pathankot). Size ≈ how widely the airport is documented (sitelinks);
+    // every ~60 km further costs as much as being half the size.
+    const score = (r: (typeof rows)[number]) => Math.log2(Number(r.links?.value ?? 1)) - Number(r.dist?.value ?? 0) / 60;
+    const b = [...rows].sort((x, y) => score(y) - score(x))[0];
     if (!b?.iata || !/^[A-Z]{3}$/.test(b.iata.value)) return null;
     // Prefer the airport's own code in Travelpayouts (gives the city code fares are filed under).
     const tp = (await tpPlaces(b.iata.value, "airport").catch(() => [] as Airport[])).find((a) => a.code === b.iata!.value);
@@ -127,13 +131,16 @@ const LOCAL_IP = /^(127\.|::1$|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd]|f
 
 /** Nearest city with an airport for the requesting IP (no token). */
 export async function whereAmI(ip: string | null): Promise<Airport | null> {
-  return cached(`tp:whereami:v1:${ip ?? "self"}`, { ttl: 1 * DAY }, async () => {
+  return cached(`tp:whereami:v2:${ip ?? "self"}`, { ttl: 1 * DAY }, async () => {
     const url = new URL("https://www.travelpayouts.com/whereami");
     url.searchParams.set("locale", "en");
     if (ip && !LOCAL_IP.test(ip)) url.searchParams.set("ip", ip);
     const r = await fetchJson(url.toString(), WhereAmI, { source: "travelpayouts", timeoutMs: 5000 }).catch(() => null);
     if (!r) return null;
     const [lon, lat] = (r.coordinates ?? "0:0").split(":").map(Number) as [number, number];
+    // whereami gives a CITY code ("YEA" = all Edmonton airports): use the city's real main airport (YEG).
+    const real = lat || lon ? await airportByLocation(lat, lon, 80).catch(() => null) : null;
+    if (real) return { ...real, city: r.name, countryCode: r.country_code ?? real.countryCode };
     return { code: r.iata, name: `${r.name} (all airports)`, city: r.name, countryCode: r.country_code ?? "XX", lat, lng: lon };
   });
 }
@@ -349,5 +356,28 @@ export async function fxFromUsd(): Promise<{ date: string; rates: Record<string,
   return cached("fx:usd:v1", { ttl: 6 * HOUR }, async () => {
     const r = await fetchJson("https://api.frankfurter.dev/v1/latest?base=USD", Fx, { source: "frankfurter", timeoutMs: 6000 });
     return { date: r.date, rates: { ...r.rates, USD: 1 } };
+  });
+}
+
+/**
+ * Is there a flight between two airports at all (any date, either direction, direct or with stops)?
+ * Uses the same fare cache as the flight search: if travellers have found fares for this route recently,
+ * it's a real connection. Cached for two weeks. null = can't tell (no token / service down).
+ */
+export async function hasFlightRoute(origin: string, dest: string): Promise<boolean | null> {
+  const token = process.env.TRAVELPAYOUTS_TOKEN;
+  if (!token || origin === dest) return origin === dest ? false : null;
+  const [a, b] = [origin, dest].sort();
+  return cached<boolean | null>(`tp:route:v1:${a}:${b}`, { ttl: 14 * 24 * HOUR, keep: (v) => typeof v === "boolean" }, async () => {
+    const ask = async (from: string, to: string) => {
+      const url = new URL("https://api.travelpayouts.com/aviasales/v3/prices_for_dates");
+      Object.entries({ origin: from, destination: to, sorting: "price", limit: "1", one_way: "true", token }).forEach(([k, v]) => url.searchParams.set(k, v));
+      return (await fetchJson(url.toString(), PricesForDates, { source: "travelpayouts", timeoutMs: 8000 })).data.length > 0;
+    };
+    try {
+      return (await ask(origin, dest)) || (await ask(dest, origin));
+    } catch {
+      return null;
+    }
   });
 }

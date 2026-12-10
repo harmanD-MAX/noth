@@ -13,6 +13,8 @@ interface Props {
   autoFocus?: boolean;
   size?: "md" | "lg";
   className?: string;
+  /** button text once a result is highlighted (default "Plan") */
+  actionLabel?: string;
 }
 
 const KIND: Record<string, string> = {
@@ -29,7 +31,7 @@ const KIND: Record<string, string> = {
 };
 
 /** Live destination search (Photon/OSM). Debounced, abortable, keyboard-navigable. */
-export function PlaceSearch({ onPick, onHover, placeholder = "City, region or country", autoFocus, size = "lg", className }: Props) {
+export function PlaceSearch({ onPick, onHover, placeholder = "City, region or country", autoFocus, size = "lg", className, actionLabel = "Plan" }: Props) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Place[]>([]);
   const [loading, setLoading] = useState(false);
@@ -88,15 +90,16 @@ export function PlaceSearch({ onPick, onHover, placeholder = "City, region or co
   const showList = open && q.trim().length >= 2;
 
   return (
-    <div className={cn("relative", className)}>
+    // While results are open, lift the whole search above what follows (later cards make their own layers).
+    <div className={cn("relative", open && q.trim().length >= 2 && "z-50", className)}>
       {/* Stripe-style field: white pill, layered hairline shadow, indigo focus ring, inline action */}
       <div
         className={cn(
-          "flex items-center gap-2.5 rounded-full bg-surface pr-1.5 pl-4 shadow-[var(--shadow-input)] transition-shadow focus-within:shadow-[0_0_0_1px_rgba(83,58,253,0.55),0_2px_8px_rgba(50,50,93,0.12)]",
+          "flex items-center gap-2.5 rounded-full border border-line-strong bg-surface pr-1.5 pl-4 transition-colors focus-within:border-ink",
           size === "lg" ? "h-14" : "h-12",
         )}
       >
-        {loading ? <Loader2 size={18} className="animate-spin text-primary" /> : <MapPin size={18} strokeWidth={2} className="text-primary" />}
+        {loading ? <Loader2 size={18} className="animate-spin text-primary" /> : <MapPin size={18} strokeWidth={2} className="text-ink-3" />}
         <input
           ref={inputRef}
           value={q}
@@ -144,11 +147,11 @@ export function PlaceSearch({ onPick, onHover, placeholder = "City, region or co
             else inputRef.current?.focus();
           }}
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-4 font-medium text-white transition-colors hover:bg-primary-hover",
+            "inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-4 font-medium text-on-primary transition-colors hover:bg-primary-hover",
             size === "lg" ? "h-11 text-[15px]" : "h-9 text-[14px]",
           )}
         >
-          {results[active] && q.trim().length >= 2 ? "Plan" : "Search"}
+          {results[active] && q.trim().length >= 2 ? actionLabel : "Search"}
           <ChevronRight size={16} className="-mr-1" />
         </button>
       </div>

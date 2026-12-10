@@ -62,7 +62,7 @@ export function ConfirmSheet({ open, title, body, confirmLabel, danger, onConfir
                   onConfirm();
                   onClose();
                 }}
-                className={`h-11 rounded-[10px] text-[15px] font-medium text-white ${danger ? "bg-bad hover:brightness-95" : "bg-primary hover:bg-primary-hover"}`}
+                className={`h-11 rounded-[10px] text-[15px] font-medium text-on-primary ${danger ? "bg-bad hover:brightness-95" : "bg-primary hover:bg-primary-hover"}`}
               >
                 {confirmLabel}
               </button>

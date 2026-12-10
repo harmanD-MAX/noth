@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, BedDouble, Check, CloudOff, Copy, Eye, Map as MapIcon, Plane, Share2, Trash2, Users } from "lucide-react";
+import { ArrowLeft, BedDouble, Check, Clapperboard, CloudOff, Copy, Eye, Map as MapIcon, Plane, Share2, Trash2, Users } from "lucide-react";
 import { BottomSheet, type Snap } from "@/components/ui/BottomSheet";
 import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { Pill } from "@/components/ui/Pill";
@@ -28,6 +28,8 @@ import { FlightsPanel } from "./FlightsPanel";
 import { InviteCard } from "./InviteCard";
 import { PlanPanel } from "./PlanPanel";
 import { StaysPanel } from "./StaysPanel";
+import { TakeoffPanel } from "./LoadingFlight";
+import { ShareReplay } from "@/features/share/ShareReplay";
 
 type Tab = "plan" | "stays" | "flights" | "crew";
 
@@ -67,6 +69,26 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
   const [landed, setLanded] = useState(!liftoff);
   const [toast, setToast] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [reelOpen, setReelOpen] = useState(false);
+  // Point at the Reel button the first time this trip's plan is ready (then never again for this trip).
+  const hintKey = `noth.reelHint.${trip?.id ?? ""}`;
+  const [reelHint, setReelHint] = useState(false);
+  useEffect(() => {
+    if (!landed || !data.planReady || !trip) return;
+    try {
+      if (localStorage.getItem(hintKey)) return;
+    } catch {}
+    setReelHint(true);
+    const t = setTimeout(() => dismissReelHint(), 9000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landed, data.planReady, hintKey]);
+  const dismissReelHint = () => {
+    setReelHint(false);
+    try {
+      localStorage.setItem(hintKey, "1");
+    } catch {}
+  };
 
   useEffect(() => {
     if (liftoff) router.replace(`/trip/${id}`, { scroll: false });
@@ -210,12 +232,36 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
 
   const priceLabel = useCallback((s: RankedStay) => (s.best ? fx.money(s.best.perNightUsd, { compact: true }) : null), [fx]);
 
+  // Lift-off starts at YOUR departure airport: the trip's origin, else the home airport we find for you.
+  const [homeAirport, setHomeAirport] = useState<{ lat: number; lng: number; code?: string } | null>(null);
+  const tripOrigin = trip?.origin;
+  const isDrive = trip?.travel === "drive" && !!trip.home;
+  const needHome = liftoff && !!trip && !isDrive && (tripOrigin?.lat === undefined || tripOrigin?.lng === undefined);
+  useEffect(() => {
+    if (!needHome) return;
+    let alive = true;
+    let found = false;
+    void resolveHomeAirport().then((a) => {
+      if (!alive) return;
+      if (a) {
+        found = true;
+        setHomeAirport({ lat: a.lat, lng: a.lng, code: a.code });
+      } else setLanded(true); // no airport at all: just show the trip
+    });
+    const giveUp = setTimeout(() => alive && !found && setLanded(true), 8000);
+    return () => {
+      alive = false;
+      clearTimeout(giveUp);
+    };
+  }, [needHome]);
   const liftoffFrom = useMemo(() => {
     if (!liftoff || !trip) return null;
+    // Road trip: start from where you actually are (e.g. Gurdaspur), not an airport.
+    if (trip.travel === "drive" && trip.home) return { lat: trip.home.lat, lng: trip.home.lng, code: undefined, name: trip.home.name };
     const o = trip.origin;
-    if (o?.lat !== undefined && o.lng !== undefined) return { lat: o.lat, lng: o.lng };
-    return { lat: trip.destination.lat + 25, lng: trip.destination.lng - 60 };
-  }, [liftoff, trip]);
+    if (o?.lat !== undefined && o.lng !== undefined) return { lat: o.lat, lng: o.lng, code: o.code };
+    return homeAirport;
+  }, [liftoff, trip, homeAirport]);
 
   if (trip === undefined) return <div className="min-h-dvh bg-canvas" />;
   if (trip === null) {
@@ -307,7 +353,10 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
           stays={data.stays}
           selectedStayId={selectedStay}
           baseStayId={data.baseStay?.hotel.id}
-          arrivalAt={d.airport?.lat !== undefined && d.airport.lng !== undefined ? { lat: d.airport.lat, lng: d.airport.lng } : null}
+          arrivalAt={isDrive ? null : d.airport?.lat !== undefined && d.airport.lng !== undefined ? { lat: d.airport.lat, lng: d.airport.lng } : null}
+          liftoffDrive={isDrive}
+          startName={isDrive ? trip.home?.name : undefined}
+          arrivalCode={d.airport?.code}
           priceLabel={priceLabel}
           focusPoiId={focusPoi}
           onPoi={(pid) => {
@@ -345,6 +394,62 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
           <div className="pointer-events-auto">
             <ThemeToggle compact />
           </div>
+          {/* Main Character mode: appears only once the whole plan is built (a reel of a half-built trip looks broken) */}
+          <AnimatePresence>
+            {landed && data.planReady && (
+              <motion.span
+                key="reel"
+                initial={{ opacity: 0, scale: 0.6, y: -8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                className="pointer-events-auto relative"
+              >
+                {reelHint && <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-[#ee2a7b]/40" />}
+                <button
+                  onClick={() => {
+                    dismissReelHint();
+                    setReelOpen(true);
+                  }}
+                  aria-label="Make a reel of this trip"
+                  className={cn(
+                    "relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold shadow-[var(--shadow-float)] transition hover:-translate-y-0.5",
+                    reelHint ? "bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] text-white" : "bg-surface text-ink",
+                  )}
+                >
+                  <Clapperboard size={15} /> Reel
+                </button>
+                <AnimatePresence>
+                  {reelHint && (
+                    <motion.button
+                      onClick={dismissReelHint}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      transition={{ delay: 0.35 }}
+                      className="absolute top-[calc(100%+10px)] right-0 flex w-[220px] flex-col items-end text-right"
+                    >
+                      <motion.svg
+                        width="34"
+                        height="40"
+                        viewBox="0 0 34 40"
+                        fill="none"
+                        className="mr-6 text-[#ee2a7b]"
+                        animate={{ y: [0, -6, 0] }}
+                        transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+                      >
+                        <path d="M6 38 C 8 22, 16 12, 27 5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                        <path d="M17 4 L 28 4 L 25 15" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                      </motion.svg>
+                      <span className="mt-1 rounded-[14px] bg-ink px-3 py-2 text-[13px] leading-snug font-medium text-on-ink shadow-[var(--shadow-float)]">
+                        Your trip’s all planned ✨ Turn it into a reel for your story
+                      </span>
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+              </motion.span>
+            )}
+          </AnimatePresence>
           {data.offlineCopy && (
             <span className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-[12px] text-ink-3 shadow-[var(--shadow-float)]">
               <CloudOff size={13} /> Offline copy
@@ -373,7 +478,7 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
                 onClick={onShare}
                 disabled={sharing}
                 aria-label="Share view-only link"
-                className="pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[13px] font-semibold text-white shadow-[var(--shadow-float)] hover:bg-primary-hover"
+                className="pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[13px] font-semibold text-on-primary shadow-[var(--shadow-float)] hover:bg-primary-hover"
               >
                 <Share2 size={15} /> {sharing ? "Linking…" : "Share"}
               </button>
@@ -388,6 +493,8 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
           )}
         </div>
       </div>
+
+      <AnimatePresence>{liftoff && !landed && <TakeoffPanel name={d.name} from={isDrive ? trip.home?.name : liftoffFrom?.code} to={isDrive ? d.name : d.airport?.code} drive={isDrive} />}</AnimatePresence>
 
       <motion.div initial={liftoff ? { opacity: 0 } : false} animate={{ opacity: landed ? 1 : 0 }} transition={{ duration: 0.35 }}>
         <BottomSheet header={header} snap={snap} onSnap={setSnap} onInset={setInset}>
@@ -408,7 +515,7 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
                   <p className="mt-0.5 text-[13px] text-ink-2">It’s view-only. Want to tweak it? Sign in with Google to save your own copy.</p>
                   <button
                     onClick={copyTrip}
-                    className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-primary text-[14px] font-semibold text-white hover:bg-primary-hover"
+                    className="mt-2.5 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-primary text-[14px] font-semibold text-on-primary hover:bg-primary-hover"
                   >
                     <Copy size={15} /> Plan my own copy
                   </button>
@@ -532,6 +639,8 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
           {tab === "crew" && <InviteCard trip={trip} isCrew={isCrew} />}
         </BottomSheet>
       </motion.div>
+
+      <ShareReplay open={reelOpen} onClose={() => setReelOpen(false)} input={{ trip, plan: data.plan, routes: data.routes }} />
 
       <ConfirmSheet
         open={confirmDelete}

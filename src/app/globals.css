@@ -1,67 +1,79 @@
 @import "tailwindcss";
 
-/* Noth tokens — Stripe palette (measured from stripe.com via Sitepeel). Light + dark themes. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Noth tokens — quiet monochrome. Light: paper white. Dark: true black. One accent, used sparingly. */
 :root {
-  --canvas: #f6f9fc;
+  --canvas: #f7f7f5;
   --surface: #ffffff;
-  --surface-2: #f5f5ff;
-  --ink: #061b31;
-  --ink-2: #50617a;
-  --ink-3: #64748d;
-  --ink-4: #7d8ba4;
-  --line: #e5edf5;
-  --line-strong: #c9d4e3;
-  --overlay: rgba(83, 58, 253, 0.06);
-  --on-ink: #ffffff;
+  --surface-2: #efefec;
+  --ink: #0a0a0a;
+  --ink-2: #3a3a38;
+  --ink-3: #6f6f6b;
+  --ink-4: #9d9d98;
+  --line: #e4e4e0;
+  --line-strong: #cfcfca;
+  --overlay: rgba(10, 10, 10, 0.04);
+  --on-ink: #f7f7f5;
 
-  --primary: #533afd;
-  --primary-hover: #4032c8;
-  --navy: #0a2540;
+  --primary: #0a0a0a;
+  --primary-hover: #2a2a2a;
+  --on-primary: #ffffff;
+  --navy: #0a0a0a;
+  --accent-2: #ff4f00;
+  --accent-3: #ff4f00;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --glow-3: transparent;
 
-  /* accent = Stripe indigo (kept as "ember" so components don't change) */
-  --ember: #533afd;
-  --ember-soft: #ecedfe;
-  --ok: #0e8a5f;
-  --ok-soft: #e3f8ee;
-  --warn: #b26a00;
-  --warn-soft: #fff4dc;
-  --bad: #df1b41;
-  --bad-soft: #ffe8ee;
+  --ember: #ff4f00;
+  --ember-soft: #fff0e8;
+  --ok: #138a52;
+  --ok-soft: #e6f4ec;
+  --warn: #a15c00;
+  --warn-soft: #fbf1e0;
+  --bad: #d92d20;
+  --bad-soft: #fdecea;
 
-  /* Stripe's layered card shadow */
-  --shadow-float: 0 13px 27px -5px rgba(50, 50, 93, 0.18), 0 8px 16px -8px rgba(0, 0, 0, 0.22);
-  --shadow-input: 0 0 0 1px rgba(50, 50, 93, 0.1), 0 2px 5px 0 rgba(50, 50, 93, 0.1), 0 1px 1px 0 rgba(0, 0, 0, 0.07);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.12);
+  --shadow-input: 0 0 0 1px var(--line);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
   --canvas: #182032;
-  --surface: #212b40;
-  --surface-2: #2b3752;
-  --ink: #f8fafc;
-  --ink-2: #e2e8f0;
-  --ink-3: #b4c2d4;
-  --ink-4: #8d9db5;
-  --line: #34425e;
-  --line-strong: #4a5b7c;
-  --overlay: rgba(124, 107, 255, 0.18);
+  --surface: #1f293d;
+  --surface-2: #28334b;
+  --ink: #f2f2ef;
+  --ink-2: #c8c8c4;
+  --ink-3: #8a8a86;
+  --ink-4: #5e5e5b;
+  --line: #2f3b55;
+  --line-strong: #43516f;
+  --overlay: rgba(255, 255, 255, 0.05);
   --on-ink: #131a29;
 
-  --primary: #7463ff;
-  --primary-hover: #6452f7;
+  --primary: #f2f2ef;
+  --primary-hover: #d9d9d5;
+  --on-primary: #131a29;
   --navy: #24365c;
+  --accent-2: #ff5c1a;
+  --accent-3: #ff5c1a;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --glow-3: transparent;
 
-  --ember: #8678ff;
-  --ember-soft: rgba(134, 120, 255, 0.22);
-  --ok: #10b981;
-  --ok-soft: rgba(16, 185, 129, 0.2);
-  --warn: #f59e0b;
-  --warn-soft: rgba(245, 158, 11, 0.2);
-  --bad: #fb7185;
-  --bad-soft: rgba(251, 113, 133, 0.2);
+  --ember: #ff5c1a;
+  --ember-soft: rgba(255, 92, 26, 0.12);
+  --ok: #3ecf8e;
+  --ok-soft: rgba(62, 207, 142, 0.12);
+  --warn: #f5b041;
+  --warn-soft: rgba(245, 176, 65, 0.12);
+  --bad: #ff6b5e;
+  --bad-soft: rgba(255, 107, 94, 0.12);
 
-  --shadow-float: 0 14px 30px -6px rgba(8, 13, 24, 0.45), 0 8px 16px -8px rgba(8, 13, 24, 0.35);
-  --shadow-input: 0 0 0 1px rgba(180, 194, 212, 0.22), 0 2px 8px rgba(8, 13, 24, 0.3);
+  --shadow-float: 0 0 0 1px rgba(255,255,255,0.06), 0 14px 32px -12px rgba(8, 13, 24, 0.6);
+  --shadow-input: 0 0 0 1px var(--line);
   color-scheme: dark;
 }
 
@@ -69,13 +81,13 @@
   background-color: var(--surface);
 }
 [data-theme="dark"] .bg-white\/90 {
-  background-color: rgba(33, 43, 64, 0.92);
+  background-color: rgba(31, 41, 61, 0.9);
 }
 [data-theme="dark"] .bg-white\/80 {
-  background-color: rgba(33, 43, 64, 0.84);
+  background-color: rgba(31, 41, 61, 0.82);
 }
 [data-theme="dark"] .bg-white\/70 {
-  background-color: rgba(33, 43, 64, 0.74);
+  background-color: rgba(31, 41, 61, 0.74);
 }
 [data-theme="dark"] .hover\:bg-white:hover {
   background-color: var(--surface-2);
@@ -113,11 +125,17 @@
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+  --color-accent-2: var(--accent-2);
+  --color-on-primary: var(--on-primary);
+  --color-accent-3: var(--accent-3);
 
-  --radius-control: 10px;
-  --radius-card: 16px;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-control: 12px;
+  --radius-card: 20px;
   --radius-sheet: 24px;
   --shadow-float: var(--shadow-float);
 }
@@ -145,8 +163,12 @@ body {
 }
 
 .display {
-  letter-spacing: -0.022em;
-  font-weight: 600;
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+h1, h2, h3 {
+  font-family: var(--font-display);
 }
 
 ::selection {
@@ -267,7 +289,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--ember) 60%, transparent); animation: noth-pulse 1.6s infinite;
 }
 .noth-focus b { font: 600 12px/1 var(--font-sans); background: var(--ink); color: var(--on-ink); padding: 6px 9px; border-radius: 999px; transform: translateY(-46px); position: absolute; white-space: nowrap; }
-@keyframes noth-pulse { 0% { box-shadow: 0 0 0 0 rgba(232,84,43,.55); } 100% { box-shadow: 0 0 0 18px rgba(232,84,43,0); } }
+@keyframes noth-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,90,31,.55); } 100% { box-shadow: 0 0 0 18px rgba(255,90,31,0); } }
 
 .noth-stop {
   width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; cursor: pointer;
@@ -299,22 +321,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background-size: 400px 100%; animation: noth-shimmer 1.2s infinite linear;
 }
 
-/* ---------- Globe backdrop: bright, airy daylight sky so the real Earth is the hero ---------- */
-.noth-space {
-  background:
-    radial-gradient(55% 55% at 55% 50%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
-    radial-gradient(80% 70% at 100% 0%, #e7e4ff 0%, rgba(231, 228, 255, 0) 60%),
-    radial-gradient(70% 60% at 0% 100%, #dff3ee 0%, rgba(223, 243, 238, 0) 60%),
-    linear-gradient(180deg, #eef3fb 0%, #e4ecf8 100%);
-}
 
-/* ---------- Panels: soft light gradient (indigo → blush → canvas), readable navy text on top ---------- */
-.noth-panel {
-  background:
-    radial-gradient(120% 60% at 0% 0%, #ecebff 0%, rgba(236, 235, 255, 0) 60%),
-    radial-gradient(90% 50% at 100% 8%, #ffeef4 0%, rgba(255, 238, 244, 0) 60%),
-    linear-gradient(180deg, #f8f8ff 0%, #f6f9fc 55%, #f6f9fc 100%);
-}
 
 /* Text fields show focus on their container (ring), never a boxy outline inside it. */
 input:focus-visible,
@@ -324,10 +331,20 @@ select:focus-visible {
 }
 
 .noth-plane {
-  width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center;
-  background: #0b6b43; color: #fff; box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.35), 0 6px 16px rgba(0, 0, 0, 0.3);
+  width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center;
+  background: #0a0a0a; color: #fff; border: 2px solid #fff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
-.noth-plane svg { width: 15px; height: 15px; transition: transform 80ms linear; }
+.noth-plane svg { width: 19px; height: 19px; }
+
+/* Departure / arrival airport flags during the lift-off */
+.noth-airport { display: flex; align-items: center; gap: 8px; pointer-events: none; transition: opacity 400ms ease; }
+.noth-airport > * { animation: noth-pop 500ms cubic-bezier(.2,.9,.3,1.3) both; }
+.noth-airport.is-gone { opacity: 0; }
+.noth-airport span { width: 16px; height: 16px; border-radius: 999px; background: #fff; border: 4px solid #0a0a0a; box-shadow: 0 0 0 0 rgba(255,79,0,.6); animation: noth-pop 500ms cubic-bezier(.2,.9,.3,1.3) both, noth-pulse 1.6s 500ms infinite; }
+.noth-airport.is-to span { border-color: #ff4f00; }
+.noth-airport b { font: 700 12px/1 var(--font-mono); letter-spacing: .02em; color: #fff; background: rgba(12, 10, 20, .82); padding: 7px 10px; border-radius: 999px; backdrop-filter: blur(8px); white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+@keyframes noth-pop { from { opacity: 0; transform: scale(.6) translateY(6px); } to { opacity: 1; transform: none; } }
 
 .noth-mover { display: grid; place-items: center; filter: drop-shadow(0 6px 8px rgba(6, 27, 49, 0.45)); }
 .noth-mover.is-walk { width: 32px; height: 32px; color: #fff; border-radius: 999px; background: #0e8a5f; box-shadow: 0 0 0 4px rgba(14, 138, 95, 0.25), 0 8px 18px rgba(6, 27, 49, 0.35); }
@@ -337,7 +354,34 @@ select:focus-visible {
   background: #0e8a5f; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.3);
 }
 
-/* Landing hero: soft daylight wash (no globe, no navy) */
+
+
+
+
+
+[data-theme="dark"] .noth-origin b {
+  background: rgba(33, 43, 64, 0.92);
+}
+
+
+/* =====================================================================
+   Surfaces — the original soft gradient backdrops.
+   ===================================================================== */
+.noth-space {
+  background:
+    radial-gradient(55% 55% at 55% 50%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(80% 70% at 100% 0%, #e7e4ff 0%, rgba(231, 228, 255, 0) 60%),
+    radial-gradient(70% 60% at 0% 100%, #dff3ee 0%, rgba(223, 243, 238, 0) 60%),
+    linear-gradient(180deg, #eef3fb 0%, #e4ecf8 100%);
+}
+
+.noth-panel {
+  background:
+    radial-gradient(120% 60% at 0% 0%, #ecebff 0%, rgba(236, 235, 255, 0) 60%),
+    radial-gradient(90% 50% at 100% 8%, #ffeef4 0%, rgba(255, 238, 244, 0) 60%),
+    linear-gradient(180deg, #f8f8ff 0%, #f6f9fc 55%, #f6f9fc 100%);
+}
+
 .noth-hero {
   background:
     radial-gradient(60% 80% at 100% 0%, #ecebff 0%, rgba(236, 235, 255, 0) 60%),
@@ -345,16 +389,6 @@ select:focus-visible {
     linear-gradient(180deg, #f8f9ff 0%, #ffffff 100%);
 }
 
-/* Landing marquee */
-@keyframes noth-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.noth-marquee { animation: noth-marquee 45s linear infinite; }
-.noth-marquee:hover { animation-play-state: paused; }
-
-/* Rotating destination word: one element, re-keyed each swap, slides in (no exit state to get stuck). */
-@keyframes noth-word-in { from { transform: translateY(40%) rotate(-2deg); opacity: 0; } to { transform: translateY(0) rotate(-2deg); opacity: 1; } }
-.noth-word { transform: rotate(-2deg); animation: noth-word-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-
-/* Home background: subtle light gradient — not white, not dark */
 .noth-home {
   background:
     radial-gradient(70% 55% at 100% 0%, #d3ccff 0%, rgba(211, 204, 255, 0) 72%),
@@ -388,7 +422,104 @@ select:focus-visible {
     linear-gradient(180deg, #182032 0%, #1f2b44 100%);
 }
 
-[data-theme="dark"] .noth-origin b {
-  background: rgba(33, 43, 64, 0.92);
+/* Rotating destination word */
+@keyframes noth-word-in { from { transform: translateY(40%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.noth-word { display: inline-block; animation: noth-word-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Hairline link underline that grows on hover */
+.noth-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s cubic-bezier(.2,.8,.2,1); }
+.noth-link:hover { background-size: 100% 1px; }
+
+/* Contrail behind intro planes */
+@keyframes noth-trail { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
+
+/* Small live dot */
+.noth-live { position: relative; width: 6px; height: 6px; border-radius: 999px; background: var(--ember); }
+
+[data-intro="seen"] .noth-intro { display: none; }
+
+@keyframes noth-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes noth-rise { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   Glass cards — frosted panels that let the gradient show through
+   ===================================================================== */
+.noth-card {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 12px 32px -14px rgba(40, 30, 90, 0.18);
+}
+[data-theme="dark"] .noth-card {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 36px -14px rgba(0, 0, 0, 0.55);
+}
+.noth-card-hover { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease, background-color .35s ease; }
+.noth-card-hover:hover { transform: translateY(-4px); background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 22px 44px -18px rgba(40, 30, 90, 0.28); }
+[data-theme="dark"] .noth-card-hover:hover { background: rgba(255, 255, 255, 0.075); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 22px 44px -16px rgba(0, 0, 0, 0.7); }
+
+/* Small glass chip used for section eyebrows */
+.noth-chip {
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+[data-theme="dark"] .noth-chip { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); }
+
+/* =====================================================================
+   Glass — frosted cards that let the gradient breathe through
+   ===================================================================== */
+.noth-glass {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 40px -18px rgba(40, 30, 90, 0.22);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+}
+[data-theme="dark"] .noth-glass {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 16px 40px -18px rgba(0, 0, 0, 0.6);
+}
+.noth-glass-strong {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 20px 60px -24px rgba(40, 30, 90, 0.35);
+  backdrop-filter: blur(26px) saturate(1.6);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+}
+[data-theme="dark"] .noth-glass-strong {
+  background: rgba(31, 41, 61, 0.72);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+}
+.noth-lift { transition: translate .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s ease; }
+.noth-lift:hover { translate: 0 -4px; }
+
+/* New-trip flow: cards of a step rise in one after another */
+.noth-stagger > * > * { animation: noth-rise 560ms cubic-bezier(.2,.8,.2,1) both; }
+.noth-stagger > * > *:nth-child(2) { animation-delay: 70ms; }
+.noth-stagger > * > *:nth-child(3) { animation-delay: 140ms; }
+.noth-stagger > * > *:nth-child(4) { animation-delay: 210ms; }
+.noth-stagger > * > *:nth-child(5) { animation-delay: 280ms; }
+.noth-stagger > * > *:nth-child(6) { animation-delay: 350ms; }
+.noth-stagger > * > *:nth-child(7) { animation-delay: 420ms; }
+.noth-stagger > * > *:nth-child(n+8) { animation-delay: 490ms; }
+
+/* Slow drift on destination photos */
+@keyframes noth-kenburns { from { transform: scale(1.12) translate(1.5%, 1%); } to { transform: scale(1) translate(0, 0); } }
+.noth-kenburns { animation: noth-kenburns 14s ease-out both; }
+
+/* Sticky header in the new-trip flow: frosted so scrolled content never shows through it */
+.noth-sticky {
+  background: color-mix(in srgb, var(--canvas) 55%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
+/* Planning flows fit one screen on every device: the page never scrolls (the step area can, as a fallback). */
+.noth-fit { height: 100dvh; overflow: hidden; }

@@ -42,7 +42,7 @@ export function BackupCard() {
           <button
             type="button"
             onClick={() => requireSignIn("/")}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[14px] font-semibold text-white hover:bg-primary-hover"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-[14px] font-semibold text-on-primary hover:bg-primary-hover"
           >
             <Sparkles size={15} /> Sign in with Google
           </button>

@@ -25,6 +25,12 @@ export const AirportRef = z.object({
 });
 export type AirportRef = z.infer<typeof AirportRef>;
 
+/** Where a road trip starts: your own location, not an airport. */
+export const HomePoint = z.object({ name: z.string().trim().min(1).max(80), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+export type HomePoint = z.infer<typeof HomePoint>;
+/** How you get there: fly from your airport, or drive from home. */
+export const TravelMode = z.enum(["fly", "drive"]);
+
 /** A destination resolved from live data (Photon + Wikipedia + Travelpayouts). */
 export const Destination = z.object({
   id: z.string(),
@@ -82,6 +88,9 @@ export const Trip = z
     name: z.string().trim().min(1).max(80),
     destination: Destination,
     origin: AirportRef.optional(),
+    /** "drive" = a road trip from `home`; missing = fly (older trips) */
+    travel: TravelMode.optional(),
+    home: HomePoint.optional(),
     startDate: ISODate,
     endDate: ISODate,
     mode: TripMode,
@@ -116,6 +125,8 @@ export type Trip = z.infer<typeof Trip>;
 export const TripDraft = z.object({
   destination: Destination,
   origin: AirportRef.optional(),
+  travel: TravelMode.optional(),
+  home: HomePoint.optional(),
   startDate: ISODate,
   endDate: ISODate,
   mode: TripMode,

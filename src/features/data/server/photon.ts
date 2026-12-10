@@ -228,3 +228,32 @@ async function searchPhoton(q: string, bias?: { lat: number; lng: number }): Pro
     return out;
   });
 }
+
+const ReverseFeature = z.object({
+  properties: z.object({
+    name: z.string().optional(),
+    city: z.string().optional(),
+    town: z.string().optional(),
+    village: z.string().optional(),
+    county: z.string().optional(),
+    district: z.string().optional(),
+    state: z.string().optional(),
+    country: z.string().optional(),
+    countrycode: z.string().optional(),
+  }),
+});
+
+/** "Where am I?" in words: the town/city around a point (Photon reverse geocoding, OSM data). */
+export async function reversePlace(lat: number, lng: number): Promise<{ name: string; region?: string; country?: string; countryCode?: string } | null> {
+  const la = lat.toFixed(2);
+  const ln = lng.toFixed(2); // ~1 km: good enough to name your town, and shares cache between neighbours
+  return cached(`photon:reverse:v1:${la},${ln}`, { ttl: 30 * DAY, keep: (v) => v !== null }, async () => {
+    const url = `https://photon.komoot.io/reverse?lat=${la}&lon=${ln}&lang=en&limit=1`;
+    const res = await fetchJson(url, z.object({ features: z.array(ReverseFeature) }), { source: "photon", timeoutMs: 6000 });
+    const p = res.features[0]?.properties;
+    if (!p) return null;
+    const name = p.city ?? p.town ?? p.village ?? p.district ?? p.county ?? p.name;
+    if (!name) return null;
+    return { name, region: p.state, country: p.country, countryCode: p.countrycode?.toUpperCase() };
+  });
+}

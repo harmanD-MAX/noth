@@ -198,7 +198,7 @@ export function EditDaySheet({ trip, plan, day, dayLabel, onClose, onSave }: Pro
           )}
 
           <div className="mt-5 flex gap-2">
-            <button onClick={save} className="h-12 flex-1 rounded-[12px] bg-primary text-[15px] font-semibold text-white hover:bg-primary-hover">
+            <button onClick={save} className="h-12 flex-1 rounded-[12px] bg-primary text-[15px] font-semibold text-on-primary hover:bg-primary-hover">
               Save day
             </button>
             {base.days?.[String(day)] && (

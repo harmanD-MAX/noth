@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { wm } from "@/lib/img";
 import { motion } from "motion/react";
-import { MapPin, Plane, RefreshCw } from "lucide-react";
+import { ArrowRight, Dices, MapPin, Plane, RefreshCw } from "lucide-react";
 import { PlaceSearch } from "@/features/search/PlaceSearch";
 import type { Place } from "@/features/data/types";
 import type { Destination } from "@/features/trips/schema";
@@ -21,6 +22,16 @@ export function WhereStep({ destination, loading, onPick, onClear }: Props) {
         <h1 className="display text-[28px] leading-[1.15]">Where to?</h1>
         <p className="mt-1 text-ink-3">Any city, island, region or country.</p>
         <PlaceSearch className="mt-5" onPick={onPick} autoFocus size="md" />
+        <Link href="/discover" className="noth-glass mt-3 flex items-center gap-3 rounded-[20px] p-3 transition hover:-translate-y-0.5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-ink text-on-ink">
+            <Dices size={18} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">No idea where?</span>
+            <span className="block text-[13px] text-ink-3">3 taps and we’ll deal you places near you to swipe on.</span>
+          </span>
+          <ArrowRight size={16} className="text-ink-3" />
+        </Link>
       </div>
     );
   }
@@ -30,14 +41,11 @@ export function WhereStep({ destination, loading, onPick, onClear }: Props) {
       <div className="noth-img relative aspect-[4/5] overflow-hidden rounded-[24px] border border-line sm:aspect-[16/11]">
         {destination.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <motion.img
-            initial={{ scale: 1.08 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 1.6, ease: "easeOut" }}
-            src={wm(destination.photo, 960)}
+          <img
+            src={wm(destination.photo, 1280)}
             alt={destination.name}
             referrerPolicy="no-referrer"
-            className="h-full w-full object-cover"
+            className="noth-kenburns h-full w-full object-cover"
           />
         ) : loading ? (
           <div className="noth-skel h-full w-full" />

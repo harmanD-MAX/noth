@@ -16,7 +16,7 @@ interface Member {
   you: boolean;
 }
 
-const COLORS = ["#533afd", "#FF4FA3", "#22a06b", "#f5a623", "#0ea5e9", "#8b5cf6", "#ef4444"];
+const COLORS = ["#ff5a1f", "#ff3d6e", "#22a06b", "#f5a623", "#0ea5e9", "#8b5cf6", "#ef4444"];
 
 /** Crew: everyone on the trip by name (live), plus the signed invite link for the organiser. */
 export function InviteCard({ trip, isCrew = false }: { trip: Trip; isCrew?: boolean }) {

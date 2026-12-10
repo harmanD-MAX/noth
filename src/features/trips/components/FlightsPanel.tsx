@@ -12,6 +12,7 @@ import { updateTrip } from "../repo";
 import { Pill } from "@/components/ui/Pill";
 import { fmtDay, fmtDow, fmtMoney } from "@/lib/format";
 import { outLink } from "@/features/stays/links";
+import { flightMakesSense, useFlightRoute } from "../travel";
 import type { FlightsResult } from "@/features/data/types";
 import type { Booking, Trip } from "../schema";
 
@@ -34,14 +35,87 @@ function hm(min?: number) {
 
 export function FlightsPanel(props: Props) {
   const { trip } = props;
+  const roadTrip = trip.travel === "drive" && !!trip.home;
+  // A road trip only shows flights when the destination has its own airport worth flying to.
+  const connected = useFlightRoute(trip.origin?.code, trip.destination.airport?.code);
+  const showFlights = !roadTrip || flightMakesSense(trip.origin, trip.destination.airport, connected);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      {!props.readOnly && <AirportPicker
-        value={trip.origin ? { code: trip.origin.code, name: trip.origin.name, city: trip.origin.city ?? trip.origin.name, countryCode: "XX", lat: trip.origin.lat ?? 0, lng: trip.origin.lng ?? 0 } : null}
-        onChange={(a) => void updateTrip(trip.id, { origin: { code: a.code, name: a.name, city: a.city, lat: a.lat, lng: a.lng } })}
-      />}
-      <FlightResults {...props} />
+      {roadTrip && <RoadTrip trip={trip} />}
+      {roadTrip && showFlights && <div className="mt-1 text-[13px] font-semibold text-ink-3">Rather fly?</div>}
+      {showFlights && !props.readOnly && (
+        <AirportPicker
+          value={trip.origin ? { code: trip.origin.code, name: trip.origin.name, city: trip.origin.city ?? trip.origin.name, countryCode: "XX", lat: trip.origin.lat ?? 0, lng: trip.origin.lng ?? 0 } : null}
+          onChange={(a) => void updateTrip(trip.id, { origin: { code: a.code, name: a.name, city: a.city, lat: a.lat, lng: a.lng } })}
+        />
+      )}
+      {showFlights && <FlightResults {...props} />}
       <GettingAround trip={trip} plan={props.plan} region={props.region} />
+    </div>
+  );
+}
+
+/** Road trip from where you are: the real road distance and drive time (OSRM), plus directions. */
+function RoadTrip({ trip }: { trip: Trip }) {
+  const home = trip.home!;
+  const to = trip.destination;
+  const [leg, setLeg] = useState<{ km: number; minutes: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void apiPost<{ route: { legs: Array<{ km: number; minutes: number }> } | null }>("/api/route", {
+      points: [
+        [Number(home.lng.toFixed(5)), Number(home.lat.toFixed(5))],
+        [Number(to.lng.toFixed(5)), Number(to.lat.toFixed(5))],
+      ],
+      profile: "car",
+    })
+      .then((r) => alive && r?.route?.legs?.[0] && setLeg(r.route.legs[0]))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [home.lat, home.lng, to.lat, to.lng]);
+  const h = leg ? Math.floor(leg.minutes / 60) : 0;
+  const m = leg ? leg.minutes % 60 : 0;
+  const maps = `https://www.google.com/maps/dir/?api=1&origin=${home.lat},${home.lng}&destination=${to.lat},${to.lng}&travelmode=driving`;
+  return (
+    <div className="noth-glass rounded-[20px] p-4">
+      <div className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.04em] text-ink-4 uppercase">
+        <Car size={14} /> Road trip
+      </div>
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+        <div className="min-w-0">
+          <div className="truncate text-[20px] leading-tight font-semibold">{home.name}</div>
+          <div className="text-[12px] text-ink-3">start</div>
+        </div>
+        <Car size={18} className="text-ink-2" />
+        <div className="min-w-0 text-right">
+          <div className="truncate text-[20px] leading-tight font-semibold">{to.name}</div>
+          <div className="text-[12px] text-ink-3">arrive</div>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {leg ? (
+          <>
+            <Pill tone="neutral">
+              <span className="num">{h ? `${h}h ${m}m` : `${m}m`}</span> drive
+            </Pill>
+            <Pill tone="neutral">
+              <span className="num">{Math.round(leg.km)}</span> km
+            </Pill>
+          </>
+        ) : (
+          <div className="noth-skel h-[22px] w-40 rounded-full" />
+        )}
+      </div>
+      <a
+        href={maps}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[14px] font-medium text-on-ink hover:opacity-85"
+      >
+        Open directions <ExternalLink size={14} />
+      </a>
     </div>
   );
 }
@@ -300,18 +374,25 @@ function FlightResults({ trip, data, loading, onBooked, onUnbook, readOnly }: Pr
                 target="_blank"
                 rel="noopener noreferrer nofollow"
                 onClick={() => !readOnly && prompt.track(flightItem(o.airline))}
-                className="flex items-center gap-3 rounded-[14px] border border-line bg-surface p-3 transition-colors hover:border-line-strong"
+                className="flex items-start gap-3 rounded-[16px] border border-line bg-surface p-3 transition-colors hover:border-line-strong"
               >
                 <div className="num grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-[12px] font-semibold">{o.airline}</div>
                 <div className="min-w-0 flex-1">
-                  <div className="num text-[14px] font-medium">
-                    {fmtDay(o.departAt.slice(0, 10))} <ArrowRight size={12} className="inline" /> {o.returnAt ? fmtDay(o.returnAt.slice(0, 10)) : "one-way"}
+                  {/* Dates and price share the first line; tags wrap underneath instead of squeezing into each other. */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="num pt-0.5 text-[14px] font-medium whitespace-nowrap">
+                      {fmtDay(o.departAt.slice(0, 10))} <ArrowRight size={12} className="inline" /> {o.returnAt ? fmtDay(o.returnAt.slice(0, 10)) : "one-way"}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <div className="num text-[17px] leading-tight font-semibold">{fmtMoney(o.price, o.currency)}</div>
+                      <div className="text-[11px] text-ink-4">total · from</div>
+                    </div>
                   </div>
-                  <div className="mt-0.5 flex gap-1.5">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <Pill tone={o.transfers === 0 ? "ok" : o.transfers === 1 ? "warn" : "bad"}>
                       {o.transfers === 0 ? "Non-stop" : `${o.transfers} stop${o.transfers > 1 ? "s" : ""}`}
                     </Pill>
-                    {hm(o.durationMin) && <span className="num text-[12px] text-ink-3">{hm(o.durationMin)}</span>}
+                    {hm(o.durationMin) && <span className="num text-[12px] whitespace-nowrap text-ink-3">{hm(o.durationMin)}</span>}
                     {o.fromAlt && (
                       <Pill tone="warn">
                         from {o.fromAlt.city} · {o.fromAlt.km} km
@@ -322,10 +403,6 @@ function FlightResults({ trip, data, loading, onBooked, onUnbook, readOnly }: Pr
                       <Pill tone={o.offDays === 0 ? "ok" : "neutral"}>{o.offDays === 0 ? "Your dates" : `±${o.offDays} day${o.offDays > 1 ? "s" : ""}`}</Pill>
                     )}
                   </div>
-                </div>
-                <div className="text-right">
-                  <div className="num text-[17px] font-semibold">{fmtMoney(o.price, o.currency)}</div>
-                  <div className="text-[11px] text-ink-4">total · from</div>
                 </div>
               </a>
             </li>

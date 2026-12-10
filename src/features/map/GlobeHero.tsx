@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Marker } from "maplibre-gl";
 import { flightArc, type LatLng } from "@/lib/geo";
+import { useTheme } from "@/features/theme/ThemeProvider";
 import { setGeoJSON, useMap } from "./useMap";
 
 export interface GlobePin {
@@ -27,6 +28,7 @@ interface Props {
  */
 export function GlobeHero({ pins, origin, focus, className }: Props) {
   const ref = useRef<HTMLDivElement>(null);
+  const { theme } = useTheme();
   const { map, ready } = useMap(ref, {
     globe: true,
     look: "earth",
@@ -80,12 +82,16 @@ export function GlobeHero({ pins, origin, focus, className }: Props) {
     fit();
     // Soft blue atmosphere around the globe (MapLibre v5 sky spec).
     try {
-      map.setSky({ "sky-color": "#dfe9f8", "horizon-color": "#ffffff", "sky-horizon-blend": 0.5, "atmosphere-blend": 1 } as never);
+      map.setSky(
+        (theme === "dark"
+          ? { "sky-color": "#07070c", "horizon-color": "#ff6a2b", "fog-color": "#6d4bff", "sky-horizon-blend": 0.6, "atmosphere-blend": 1 }
+          : { "sky-color": "#fbf7f0", "horizon-color": "#ffd2b8", "fog-color": "#ffffff", "sky-horizon-blend": 0.5, "atmosphere-blend": 1 }) as never,
+      );
     } catch {}
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, ready]);
+  }, [map, ready, theme]);
 
   // Arcs + photo pins.
   useEffect(() => {
@@ -109,14 +115,14 @@ export function GlobeHero({ pins, origin, focus, className }: Props) {
           id: "arcs-glow",
           type: "line",
           source: "arcs",
-          paint: { "line-color": "#34d399", "line-width": 7, "line-opacity": 0.25, "line-blur": 3 },
+          paint: { "line-color": "#ffb38a", "line-width": 8, "line-opacity": 0.4, "line-blur": 3 },
           layout: { "line-cap": "round" },
         });
         map.addLayer({
           id: "arcs",
           type: "line",
           source: "arcs",
-          paint: { "line-color": "#0b6b43", "line-width": 2.6 },
+          paint: { "line-color": "#ff5a1f", "line-width": 2.6 },
           layout: { "line-cap": "round", "line-join": "round" },
         });
       }

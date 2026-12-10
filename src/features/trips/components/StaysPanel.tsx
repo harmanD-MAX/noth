@@ -10,6 +10,7 @@ import { SITE_SHORT, hotelLink, outLink } from "@/features/stays/links";
 import type { Booking, Trip } from "../schema";
 import { BUDGET } from "../prefs";
 import { useBookedPrompt } from "@/features/bookings/useBookedPrompt";
+import { PanelLoader } from "./LoadingFlight";
 
 interface Props {
   trip: Trip;
@@ -117,12 +118,7 @@ export function StaysPanel({
 
   if (loading) {
     return (
-      <div className="grid gap-3">
-        <p className="text-[13px] text-ink-3">Finding stays near your plan…</p>
-        {[0, 1].map((i) => (
-          <div key={i} className="noth-skel aspect-[16/9] rounded-[16px]" />
-        ))}
-      </div>
+      <PanelLoader lines={["Finding stays near your plan", "Comparing 5 booking sites", "Checking prices for your dates"]} rows={2} />
     );
   }
   if (error || !stays.length) {
@@ -281,7 +277,7 @@ export function StaysPanel({
                       }}
                       className={cn(
                         "inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-[14px] font-medium",
-                        isBase ? "bg-ok-soft text-ok" : "bg-primary text-white hover:bg-primary-hover",
+                        isBase ? "bg-ok-soft text-ok" : "bg-primary text-on-primary hover:bg-primary-hover",
                       )}
                     >
                       {isBase ? <Check size={16} /> : <BedDouble size={16} />}
@@ -322,7 +318,7 @@ export function StaysPanel({
             onClick={() => onBudget(b.v)}
             className={cn(
               "h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition-colors",
-              trip.prefs.budget === b.v ? "border-primary bg-primary text-white" : "border-line bg-white text-ink-2 hover:border-line-strong",
+              trip.prefs.budget === b.v ? "border-primary bg-primary text-on-primary" : "border-line bg-white text-ink-2 hover:border-line-strong",
             )}
           >
             {b.label}

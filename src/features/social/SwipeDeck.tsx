@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react";
-import { Check, Crown, Heart, Link2, Loader2, Share2, Star, Timer, Users, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Crown, Heart, Link2, Loader2, Share2, Star, Timer, Users, X } from "lucide-react";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { cn } from "@/lib/cn";
 import { daysBetween, fmtRange } from "@/lib/format";
@@ -14,6 +14,7 @@ import { useOrigin } from "@/features/search/useOrigin";
 import { getNick, joinDeckTrip, myDecks, planDeckTrip, postJson, promoter, rememberDeck, setNick, shareLink, trackRef } from "./client";
 import { Confetti } from "./Confetti";
 import { windowDays } from "./availability";
+import { monthGrid } from "@/features/create-trip/steps/RangeCalendar";
 import { SWIPE_EMOJI, type DeckOption, type DeckView } from "./types";
 
 type Vote = -1 | 1 | 2;
@@ -194,7 +195,7 @@ export function SwipeDeck({ id }: { id: string }) {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           onClick={share}
-          className="mx-auto mt-4 flex h-12 w-full max-w-[380px] items-center justify-center gap-2 rounded-[14px] bg-primary text-[15px] font-semibold text-white hover:bg-primary-hover"
+          className="mx-auto mt-4 flex h-12 w-full max-w-[380px] items-center justify-center gap-2 rounded-[14px] bg-primary text-[15px] font-semibold text-on-primary hover:bg-primary-hover"
         >
           <Share2 size={17} /> Send the vote to your squad
         </motion.button>
@@ -292,7 +293,7 @@ export function SwipeDeck({ id }: { id: string }) {
           <button
             onClick={() => planWinner(true)}
             disabled={planning}
-            className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-primary text-[15px] font-semibold text-white hover:bg-primary-hover"
+            className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-primary text-[15px] font-semibold text-on-primary hover:bg-primary-hover"
           >
             {planning ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />} Close vote & plan {deck.options[deck.leader]!.name}
           </button>
@@ -306,7 +307,7 @@ export function SwipeDeck({ id }: { id: string }) {
           <button
             onClick={() => planWinner(false)}
             disabled={planning}
-            className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-primary text-[15px] font-semibold text-white hover:bg-primary-hover"
+            className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-primary text-[15px] font-semibold text-on-primary hover:bg-primary-hover"
           >
             {planning ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />}
             {deck.isOwner ? `Open the ${deck.options[deck.winner]!.name} trip` : `Join the ${deck.options[deck.winner]!.name} trip as crew`}
@@ -372,7 +373,7 @@ function SwipeCard({ option, depth, onVote, emoji, force }: { option: DeckOption
         // eslint-disable-next-line @next/next/no-img-element
         <img src={wm(option.photo, 800)} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-primary to-[#ff6ec7]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-950" />
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-5 pt-24 text-white">
         <div className="text-[13px] font-medium opacity-85">{option.country}</div>
@@ -461,9 +462,13 @@ function SwipeShell({
   );
 }
 
-/** Calendar of the window: tap the days you're free. Dots show how many others are free that day. */
+/**
+ * Calendar of the window (same look as the trip planner's calendar): tap the days you're free.
+ * Runs of free days join into one band; a green dot marks days others are free.
+ */
 function AvailPoll({ avail, initial, onDone }: { avail: NonNullable<DeckView["avail"]>; initial: string[]; onDone: (days: string[]) => void }) {
   const days = windowDays(avail.windowStart, avail.windowEnd);
+  const inWindow = new Set(days);
   const [free, setFree] = useState<Set<string>>(() => new Set(initial));
   const toggle = (d: string) =>
     setFree((cur) => {
@@ -472,69 +477,129 @@ function AvailPoll({ avail, initial, onDone }: { avail: NonNullable<DeckView["av
       else n.add(d);
       return n;
     });
-  // Monday-first grid with blanks before the first day.
-  const dow = (iso: string) => (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const cells: Array<string | null> = [...Array.from({ length: dow(days[0]!) }, () => null), ...days];
-  const maxOthers = Math.max(1, ...Object.values(avail.dayCounts));
+  // The months the window touches; page through them like the planner's calendar.
+  const months = [...new Set(days.map((d) => d.slice(0, 7)))];
+  const [mi, setMi] = useState(0);
+  const [dir, setDir] = useState(0);
+  const [y, m] = months[mi]!.split("-").map(Number) as [number, number];
+  const cells = monthGrid(y, m - 1);
+  const shift = (d: number) => {
+    setDir(d);
+    setMi((i) => Math.min(months.length - 1, Math.max(0, i + d)));
+  };
+  const nextDay = (d: string, k: number) => new Date(Date.parse(`${d}T00:00:00Z`) + k * 86_400_000).toISOString().slice(0, 10);
+
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mx-auto mt-5 w-full max-w-[420px]">
       <div className="text-center">
-        <div className="text-[34px]">📅</div>
-        <div className="text-[18px] font-semibold">When are you free?</div>
-        <p className="text-[13px] text-ink-3">
+        <div className="text-[20px] font-semibold tracking-[-0.02em]">When are you free?</div>
+        <p className="mt-1 text-[13px] text-ink-3">
           Tap every day you could travel. The trip is {avail.nights} night{avail.nights > 1 ? "s" : ""}; Noth picks the earliest stretch the whole crew can make.
         </p>
       </div>
-      <div className="mt-4 rounded-[20px] border border-line bg-white p-3">
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-ink-4">
-          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-            <div key={i}>{d}</div>
+
+      <div className="noth-glass mt-4 rounded-[22px] p-4">
+        <div className="flex items-center justify-between">
+          <button
+            onClick={() => shift(-1)}
+            disabled={mi === 0}
+            aria-label="Previous month"
+            className="grid h-9 w-9 place-items-center rounded-full text-ink-2 transition hover:bg-ink/[0.06] hover:text-ink disabled:opacity-25"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <div className="relative h-6 flex-1 overflow-hidden text-center">
+            <AnimatePresence initial={false} custom={dir}>
+              <motion.span
+                key={months[mi]}
+                initial={{ y: dir * 16, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: dir * -16, opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="absolute inset-0 text-[15px] font-semibold tracking-[-0.01em]"
+              >
+                {new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+          <button
+            onClick={() => shift(1)}
+            disabled={mi >= months.length - 1}
+            aria-label="Next month"
+            className="grid h-9 w-9 place-items-center rounded-full text-ink-2 transition hover:bg-ink/[0.06] hover:text-ink disabled:opacity-25"
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-7 text-center text-[11px] font-medium text-ink-4">
+          {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
+            <span key={d} className="py-1">
+              {d}
+            </span>
           ))}
         </div>
-        <div className="mt-1 grid grid-cols-7 gap-1">
-          {cells.map((d, i) => {
-            if (!d) return <div key={`b${i}`} />;
-            const on = free.has(d);
-            const others = avail.dayCounts[d] ?? 0;
-            const first = d.endsWith("-01") || d === days[0];
-            return (
-              <motion.button
-                key={d}
-                whileTap={{ scale: 0.88 }}
-                onClick={() => toggle(d)}
-                aria-pressed={on}
-                aria-label={`${d}${on ? ", free" : ""}`}
-                className={cn(
-                  "relative flex aspect-square flex-col items-center justify-center rounded-[10px] text-[14px] font-semibold transition-colors",
-                  on ? "bg-primary text-white" : "bg-surface-2 text-ink hover:bg-primary-soft",
-                )}
-              >
-                {first && (
-                  <span className={cn("text-[9px] leading-none font-bold uppercase", on ? "text-white/80" : "text-primary")}>
-                    {new Date(`${d}T12:00:00Z`).toLocaleDateString("en", { month: "short", timeZone: "UTC" })}
-                  </span>
-                )}
-                <span className="num leading-none">{+d.slice(8)}</span>
-                {others > 0 && (
-                  <span
-                    className={cn("absolute bottom-1 h-1.5 rounded-full", on ? "bg-white" : "bg-ok")}
-                    style={{ width: `${30 + (others / maxOthers) * 50}%` }}
-                    title={`${others} free`}
-                  />
-                )}
-              </motion.button>
-            );
-          })}
+
+        <div className="relative overflow-hidden">
+          <AnimatePresence initial={false} mode="popLayout" custom={dir}>
+            <motion.div
+              key={months[mi]}
+              initial={{ x: dir * 60, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: dir * -60, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
+              className="grid grid-cols-7 gap-y-1"
+            >
+              {cells.map((d, i) => {
+                if (!d) return <span key={`b${i}`} />;
+                const open = inWindow.has(d);
+                const on = free.has(d);
+                const col = i % 7;
+                const joinL = on && col > 0 && free.has(nextDay(d, -1));
+                const joinR = on && col < 6 && free.has(nextDay(d, 1));
+                const others = avail.dayCounts[d] ?? 0;
+                return (
+                  <div
+                    key={d}
+                    className={cn(
+                      "relative h-10",
+                      (joinL || joinR) && "bg-ink/[0.07]",
+                      joinR && !joinL && "rounded-l-full",
+                      joinL && !joinR && "rounded-r-full",
+                    )}
+                  >
+                    <motion.button
+                      whileTap={open ? { scale: 0.88 } : undefined}
+                      disabled={!open}
+                      onClick={() => toggle(d)}
+                      aria-pressed={on}
+                      aria-label={`${d}${on ? ", free" : ""}${others ? `, ${others} others free` : ""}`}
+                      className={cn(
+                        "num relative mx-auto grid h-10 w-10 place-items-center rounded-full text-[14px] transition-colors",
+                        !open && "cursor-not-allowed text-ink-4/50",
+                        open && !on && "text-ink hover:bg-ink/[0.08]",
+                        on && "bg-ink font-semibold text-on-ink",
+                      )}
+                    >
+                      {+d.slice(8)}
+                      {open && others > 0 && <span className={cn("absolute bottom-1 h-1 w-1 rounded-full", on ? "bg-on-ink" : "bg-ok")} title={`${others} free`} />}
+                    </motion.button>
+                  </div>
+                );
+              })}
+            </motion.div>
+          </AnimatePresence>
         </div>
-        <div className="mt-2 flex items-center justify-between text-[12px] text-ink-3">
-          <span>
-            <span className="mr-1 inline-block h-1.5 w-4 rounded-full bg-ok align-middle" /> others free
+
+        <div className="mt-3 flex items-center justify-between text-[12px] text-ink-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-ok" /> others free
           </span>
-          <span className="flex gap-3">
-            <button onClick={() => setFree(new Set(days))} className="font-semibold text-primary">
+          <span className="flex gap-1">
+            <button onClick={() => setFree(new Set(days))} className="rounded-full px-2.5 py-1 font-medium text-ink transition hover:bg-ink/[0.06]">
               Free every day
             </button>
-            <button onClick={() => setFree(new Set())} className="font-semibold text-ink-3">
+            <button onClick={() => setFree(new Set())} className="rounded-full px-2.5 py-1 font-medium text-ink-3 transition hover:bg-ink/[0.06]">
               Clear
             </button>
           </span>
@@ -543,7 +608,7 @@ function AvailPoll({ avail, initial, onDone }: { avail: NonNullable<DeckView["av
       <button
         onClick={() => onDone([...free].sort())}
         disabled={free.size === 0}
-        className="mt-4 h-12 w-full rounded-[14px] bg-primary text-[15px] font-semibold text-white hover:bg-primary-hover disabled:bg-ink-4"
+        className="mt-4 h-12 w-full rounded-full bg-ink text-[15px] font-medium text-on-ink transition-opacity hover:opacity-85 disabled:opacity-35"
       >
         {free.size ? `I’m free on ${free.size} day${free.size > 1 ? "s" : ""}` : "Tap the days you’re free"}
       </button>
@@ -672,7 +737,7 @@ function NickSheet({ onDone }: { onDone: (n: string | null) => void }) {
           className="mt-3 h-12 w-full rounded-[12px] border border-line px-3 text-[16px] outline-none focus:border-primary"
         />
         <div className="mt-3 flex gap-2">
-          <button type="submit" className="h-12 flex-1 rounded-[12px] bg-primary text-[15px] font-semibold text-white">
+          <button type="submit" className="h-12 flex-1 rounded-[12px] bg-primary text-[15px] font-semibold text-on-primary">
             Let’s swipe
           </button>
           <button type="button" onClick={() => onDone(null)} className="h-12 rounded-[12px] border border-line px-4 text-[15px] text-ink-2">

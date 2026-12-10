@@ -56,7 +56,7 @@ export function JoinCrew({ token, tripId }: { token: string; tripId: string }) {
     return (
       <div className="mt-6 rounded-[14px] bg-surface-2 p-4 text-[14px] text-ink-2">
         This is your own invite, but the trip was deleted on this device, so there’s nothing to open. Plan it again and send a fresh link.
-        <button onClick={() => router.push("/")} className="mt-3 block h-11 w-full rounded-[12px] bg-primary font-medium text-white">
+        <button onClick={() => router.push("/")} className="mt-3 block h-11 w-full rounded-[12px] bg-primary font-medium text-on-primary">
           Plan a trip
         </button>
       </div>
@@ -67,7 +67,7 @@ export function JoinCrew({ token, tripId }: { token: string; tripId: string }) {
     return (
       <div className="mt-6 rounded-[14px] bg-ok-soft p-4 text-[14px] text-ink">
         🎉 You’re on the crew! The plan shows up in <b>Your trips</b> as soon as the organiser opens it in Noth.
-        <button onClick={() => router.push("/")} className="mt-3 block h-11 w-full rounded-[12px] bg-primary font-medium text-white">
+        <button onClick={() => router.push("/")} className="mt-3 block h-11 w-full rounded-[12px] bg-primary font-medium text-on-primary">
           Go to my trips
         </button>
       </div>
@@ -88,7 +88,7 @@ export function JoinCrew({ token, tripId }: { token: string; tripId: string }) {
       <button
         onClick={join}
         disabled={state === "joining"}
-        className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-primary font-semibold text-white hover:bg-primary-hover"
+        className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-primary font-semibold text-on-primary hover:bg-primary-hover"
       >
         {state === "joining" ? <Loader2 size={18} className="animate-spin" /> : <Users size={18} />} Join the crew
       </button>

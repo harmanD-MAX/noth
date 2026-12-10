@@ -3,20 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Loader2, Minus, Plus, Sparkles, X } from "lucide-react";
+import { ArrowRight, Loader2, Minus, Plus, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { daysBetween, fmtRange, todayISO } from "@/lib/format";
+import { daysBetween, fmtDay, todayISO } from "@/lib/format";
 import { WINDOWS as TRIP_WINDOWS, isoPlus, type WindowKey } from "./availability";
 import { wm } from "@/lib/img";
-import { NavAuthButton, useAuth } from "@/features/auth/AuthContext";
-import { ThemeToggle } from "@/features/theme/ThemeProvider";
+import { useAuth } from "@/features/auth/AuthContext";
 import { Place } from "@/features/data/types";
 import { PlaceSearch, decodePlace } from "@/features/search/PlaceSearch";
 import { enrichDestination, placeToDestination } from "@/features/trips/enrich";
 import type { Destination, TripPrefs } from "@/features/trips/schema";
 import { getNick, postJson, rememberDeck, setNick } from "./client";
 import { StyleDials } from "./StyleDials";
+import { PlanHeader } from "@/features/create-trip/PlanHeader";
+import { RangeCalendar } from "@/features/create-trip/steps/RangeCalendar";
 
 const WINDOWS = [
   { h: 24, label: "24 hours" },
@@ -26,6 +27,8 @@ const WINDOWS = [
 
 export interface GroupPrefill {
   p?: string;
+  /** several encoded places joined with "~" (a shortlist from "No idea where?") */
+  ps?: string;
   sd?: string;
   ed?: string;
   n?: string;
@@ -85,8 +88,11 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
   useEffect(() => {
     document.title = "Group trip · Noth";
     setNickState(getNick() ?? "");
-    const parsed = Place.safeParse(prefill.p ? decodePlace(prefill.p) : null);
-    if (parsed.success) add(placeToDestination(parsed.data));
+    const encoded = [...(prefill.p ? [prefill.p] : []), ...(prefill.ps ? prefill.ps.split("~") : [])].slice(0, 8);
+    for (const e of encoded) {
+      const parsed = Place.safeParse(decodePlace(e));
+      if (parsed.success) add(placeToDestination(parsed.data));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -215,43 +221,25 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
   const cta = isLast ? (decideNote.length ? "Start the vote & get the link" : "Create the trip") : step === 0 && cards.length ? `Continue with ${cards.length} place${cards.length > 1 ? "s" : ""}` : "Continue";
 
   return (
-    <div className="noth-home min-h-dvh">
-      <div className="mx-auto flex min-h-dvh max-w-[560px] flex-col">
-        {/* Same slide-by-slide layout as a solo trip: one question per screen */}
-        <header className="sticky top-0 z-10 px-4 pt-3 pb-3">
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => (step > 0 ? go(-1) : router.push("/"))}
-              aria-label={step > 0 ? "Back" : "Close"}
-              className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink transition-colors hover:border-line-strong active:scale-95"
-            >
-              {step > 0 ? <ArrowLeft size={18} /> : <X size={18} />}
-            </button>
-            <span className="text-[13px] font-medium text-ink-3">
-              Group trip · <span className="num">{step + 1}</span> of <span className="num">{STEPS.length}</span> · {STEPS[step]}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <ThemeToggle compact />
-              <NavAuthButton compact />
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-4 gap-1.5" aria-hidden>
-            {STEPS.map((x, i) => (
-              <div key={x} className="h-[3px] overflow-hidden rounded-full bg-line">
-                <motion.div className="h-full bg-primary" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ type: "spring", stiffness: 300, damping: 30 }} />
-              </div>
-            ))}
-          </div>
-        </header>
+    <div className="noth-home noth-fit relative min-h-dvh">
+      <div className="relative flex h-dvh flex-col">
+        {/* Same navbar-turned-progress header as a solo trip */}
+        <PlanHeader steps={STEPS} step={step} onBack={() => go(-1)} onClose={() => (window.history.length > 1 ? router.back() : router.push("/"))} />
 
-        <main className="relative flex-1 overflow-x-clip px-4 pt-3 pb-44">
+        <main
+          className={cn(
+            "no-scrollbar relative mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col overflow-x-clip overflow-y-auto px-4 pt-4 pb-28",
+            step === 1 && "lg:max-w-[1000px]",
+          )}
+        >
           <AnimatePresence mode="wait" custom={dir} initial={false}>
             <motion.div
               key={step}
-              initial={{ opacity: 0, x: dir * 24 }}
+              className="noth-stagger my-auto w-full"
+              initial={{ opacity: 0, x: dir * 40 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: dir * -24 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              exit={{ opacity: 0, x: dir * -40 }}
+              transition={{ duration: 0.42, ease: [0.2, 0.8, 0.2, 1] }}
             >
               {step === 0 && (
                 <div>
@@ -261,7 +249,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                     {cards.length < 8 && (
                       <PlaceSearch size="md" placeholder={cards.length ? "Add another option" : "Add a destination"} onPick={(p) => add(placeToDestination(p))} />
                     )}
-          <ul className="mt-3 grid grid-cols-2 gap-2.5">
+          <ul className="no-scrollbar -mx-4 mt-3 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1">
             <AnimatePresence initial={false}>
               {cards.map((c, i) => (
                 <motion.li
@@ -271,11 +259,11 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                   animate={{ opacity: 1, scale: 1, rotate: 0 }}
                   exit={{ opacity: 0, scale: 0.8 }}
                   transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                  className="relative aspect-[4/5] overflow-hidden rounded-[18px] bg-surface-2"
+                  className="relative aspect-[4/5] w-[46%] max-w-[220px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-surface-2"
                 >
                   {c.photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={wm(c.photo, 480)} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+                    <img src={wm(c.photo, 960)} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
                   ) : (
                     <div className="noth-skel absolute inset-0" />
                   )}
@@ -300,20 +288,21 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
               )}
 
               {step === 1 && (
-                <div>
-                  <h1 className="display text-[28px] leading-[1.15]">How soon?</h1>
-                  <p className="mt-1 text-ink-3">Everyone marks the days they’re free. Noth picks the earliest stretch the whole crew can make.</p>
-                  <div className="mt-5 grid gap-2.5" role="radiogroup" aria-label="How soon">
+                <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-x-6">
+                  <div>
+                    <h1 className="display text-[28px] leading-[1.15]">How soon?</h1>
+                    <p className="mt-1 text-ink-3">Everyone marks the days they’re free. Noth picks the earliest stretch the whole crew can make.</p>
+                  </div>
+                  <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="radiogroup" aria-label="How soon">
                     {(
                       [
-                        ["week", "Within 1 week", "Spontaneous escape"],
-                        ["month", "Within 1 month", "Enough time to sort leave"],
-                        ["2months", "Within 2 months", "Plan it properly"],
+                        ["week", "Within 1 week"],
+                        ["month", "Within 1 month"],
+                        ["2months", "Within 2 months"],
                       ] as const
-                    ).map(([k, l, sub]) => (
-                      <motion.button
+                    ).map(([k, l]) => (
+                      <button
                         key={k}
-                        whileTap={{ scale: 0.98 }}
                         role="radio"
                         aria-checked={win === k}
                         onClick={() => {
@@ -321,36 +310,40 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                           setNights((n) => Math.min(n, TRIP_WINDOWS[k] - 1));
                         }}
                         className={cn(
-                          "flex items-center justify-between rounded-[16px] border bg-surface p-4 text-left transition-colors",
-                          win === k ? "border-primary shadow-[inset_0_0_0_1px_var(--primary)]" : "border-line hover:border-line-strong",
+                          "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                          win === k ? "bg-ink text-on-ink" : "noth-glass text-ink-2 hover:text-ink",
                         )}
                       >
-                        <span>
-                          <span className="block text-[16px] font-semibold">{l}</span>
-                          <span className="block text-[13px] text-ink-3">{sub}</span>
-                        </span>
-                        <span className={cn("grid h-5 w-5 place-items-center rounded-full border", win === k ? "border-primary bg-primary" : "border-line-strong")}>
-                          {win === k && <span className="h-2 w-2 rounded-full bg-white" />}
-                        </span>
-                      </motion.button>
+                        {l}
+                      </button>
                     ))}
                   </div>
-                  <div className="mt-3 flex items-center justify-between rounded-[16px] border border-line bg-surface p-4">
-                    <span>
-                      <span className="block text-[15px] font-medium">Trip length</span>
-                      <span className="num block text-[12px] text-ink-3">sometime {fmtRange(windowStart, windowEnd)}</span>
-                    </span>
-                    <div className="flex items-center gap-3">
-                      <button onClick={() => setNights((n) => Math.max(1, n - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-line" aria-label="Fewer nights">
-                        <Minus size={16} />
-                      </button>
-                      <span className="num min-w-[76px] text-center text-[16px] font-semibold whitespace-nowrap">
-                        {nights} night{nights > 1 ? "s" : ""}
-                      </span>
-                      <button onClick={() => setNights((n) => Math.min(maxNights, 21, n + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-line" aria-label="More nights">
-                        <Plus size={16} />
-                      </button>
+                  <div className="noth-glass mt-3 flex items-center gap-3 rounded-[22px] px-4 py-3">
+                    <div className="w-[84px] shrink-0 sm:w-[96px]">
+                      <span className="text-[11px] font-medium tracking-[0.06em] text-ink-4 uppercase">From</span>
+                      <span className="num mt-1 block text-[20px] leading-none font-medium sm:text-[22px]">{fmtDay(windowStart)}</span>
                     </div>
+                    <div className="flex flex-1 flex-col items-center gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <button onClick={() => setNights((n) => Math.max(1, n - 1))} className="grid h-8 w-8 place-items-center rounded-full bg-ink/[0.06] text-ink transition hover:bg-ink/[0.12] active:scale-95" aria-label="Fewer nights">
+                          <Minus size={14} />
+                        </button>
+                        <span className="num min-w-[64px] text-center text-[13px] font-medium whitespace-nowrap text-ink-2">
+                          {nights} night{nights > 1 ? "s" : ""}
+                        </span>
+                        <button onClick={() => setNights((n) => Math.min(maxNights, 21, n + 1))} className="grid h-8 w-8 place-items-center rounded-full bg-ink/[0.06] text-ink transition hover:bg-ink/[0.12] active:scale-95" aria-label="More nights">
+                          <Plus size={14} />
+                        </button>
+                      </div>
+                      <span className="h-px w-full border-t border-dashed border-ink/25" />
+                    </div>
+                    <div className="w-[84px] shrink-0 text-right sm:w-[96px]">
+                      <span className="text-[11px] font-medium tracking-[0.06em] text-ink-4 uppercase">Until</span>
+                      <span className="num mt-1 block text-[20px] leading-none font-medium sm:text-[22px]">{fmtDay(windowEnd)}</span>
+                    </div>
+                  </div>
+                  <div className="mt-3 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-0">
+                    <RangeCalendar key={win} start={windowStart} end={windowEnd} today={todayISO()} readOnly note="Your crew marks their free days inside this window" />
                   </div>
                 </div>
               )}
@@ -359,7 +352,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                 <div>
                   <h1 className="display text-[28px] leading-[1.15]">How does the crew travel?</h1>
                   <p className="mt-1 text-ink-3">You set it for everyone. The plan, pace and hotel budget follow these.</p>
-                  <div className="mt-5">
+                  <div className="mt-4">
                     <StyleDials prefs={prefs} onPrefs={setPrefs} />
                   </div>
                 </div>
@@ -369,7 +362,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                 <div>
                   <h1 className="display text-[28px] leading-[1.15]">Who’s in?</h1>
                   <p className="mt-1 text-ink-3">Name the trip, set the squad size, and how long friends have to answer.</p>
-                  <label className="mt-5 block text-[13px] font-medium text-ink-3">
+                  <label className="mt-4 block text-[13px] font-medium text-ink-3">
                     Trip name
                     <input
                       value={title}
@@ -377,26 +370,26 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                         setTitleEdited(true);
                         setTitle(e.target.value.slice(0, 60));
                       }}
-                      className="mt-1 h-12 w-full rounded-[12px] border border-line bg-white px-3 text-[16px] font-medium text-ink outline-none focus:border-primary"
+                      className="noth-glass mt-1 h-11 w-full rounded-[14px] px-4 text-[16px] font-medium text-ink outline-none focus:border-ink"
                     />
                   </label>
-                  <label className="mt-3 block text-[13px] font-medium text-ink-3">
+                  <label className="mt-2.5 block text-[13px] font-medium text-ink-3">
                     Your name (shown to the crew)
                     <input
                       value={nick}
                       onChange={(e) => setNickState(e.target.value.replace(/[^\p{L}\p{N} ._'-]/gu, "").slice(0, 20))}
                       placeholder="e.g. Sam"
-                      className="mt-1 h-12 w-full rounded-[12px] border border-line bg-white px-3 text-[16px] text-ink outline-none focus:border-primary"
+                      className="noth-glass mt-1 h-11 w-full rounded-[14px] px-4 text-[16px] text-ink outline-none focus:border-ink"
                     />
                   </label>
-                  <div className="mt-3 flex items-center justify-between rounded-[16px] border border-line bg-surface p-4">
+                  <div className="noth-glass mt-2.5 flex items-center justify-between rounded-[22px] px-4 py-2.5">
                     <span className="text-[15px] font-medium">Squad size</span>
                     <div className="flex items-center gap-3">
-                      <button onClick={() => setTravelers((n) => Math.max(2, n - 1))} className="grid h-9 w-9 place-items-center rounded-full border border-line" aria-label="Fewer">
+                      <button onClick={() => setTravelers((n) => Math.max(2, n - 1))} className="grid h-9 w-9 place-items-center rounded-full bg-ink/[0.06] text-ink transition hover:bg-ink/[0.12] active:scale-95" aria-label="Fewer">
                         <Minus size={16} />
                       </button>
                       <span className="num w-6 text-center text-[17px] font-semibold">{travelers}</span>
-                      <button onClick={() => setTravelers((n) => Math.min(30, n + 1))} className="grid h-9 w-9 place-items-center rounded-full border border-line" aria-label="More">
+                      <button onClick={() => setTravelers((n) => Math.min(30, n + 1))} className="grid h-9 w-9 place-items-center rounded-full bg-ink/[0.06] text-ink transition hover:bg-ink/[0.12] active:scale-95" aria-label="More">
                         <Plus size={16} />
                       </button>
                     </div>
@@ -408,16 +401,16 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                         <button
                           key={w.h}
                           onClick={() => setHours(w.h)}
-                          className={cn("h-10 flex-1 rounded-full border text-[14px] font-medium", hours === w.h ? "border-primary bg-primary text-white" : "border-line bg-white text-ink-2")}
+                          className={cn("h-10 flex-1 rounded-full text-[14px] font-medium transition-colors", hours === w.h ? "bg-ink text-on-ink" : "noth-glass text-ink-2 hover:text-ink")}
                         >
                           {w.label}
                         </button>
                       ))}
                     </div>
                   </div>
-                  <div className="mt-4 rounded-[16px] border border-white/10 bg-[#0a192f] p-4 text-white">
-                    <div className="text-[13px] font-semibold text-[#D7FF3D]">What happens next</div>
-                    <p className="mt-1 text-[14px] text-white/80">
+                  <div className="noth-glass mt-3 rounded-[22px] px-4 py-3">
+                    <div className="text-[13px] font-semibold text-ink-3">What happens next</div>
+                    <p className="mt-1 text-[14px] text-ink-2">
                       You get one link for the group chat. Friends {decideNote.join(" and ")}. When time’s up, the trip is planned and lands in everyone’s trips, with
                       flights from their own city.
                     </p>
@@ -429,9 +422,9 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
           </AnimatePresence>
         </main>
 
-        <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/90 px-4 pt-3 pb-4 backdrop-blur">
-          <div className="mx-auto max-w-[528px]">
-            <Button size="lg" block disabled={!canNext || saving} onClick={() => (isLast ? start() : go(1))}>
+        <footer className="pb-safe fixed inset-x-0 bottom-0 z-20 px-4 pt-3 pb-4">
+          <div className="noth-glass-strong mx-auto max-w-[528px] rounded-[20px] p-2">
+            <Button size="lg" block disabled={!canNext || saving} onClick={() => (isLast ? start() : go(1))} className="group rounded-[14px]">
               {saving ? <Loader2 size={18} className="animate-spin" /> : isLast ? <Sparkles size={18} /> : null}
               {cards.length === 0 && step === 0 ? "Add a destination" : cta}
               {!isLast && !saving && cards.length > 0 && <ArrowRight size={17} />}

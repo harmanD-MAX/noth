@@ -68,7 +68,7 @@ export function TripCard({ trip }: { trip: Trip }) {
               <span className="num">{cd.label}</span>
             </Pill>
             {trip.role === "crew" ? (
-              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">🧢 Crew</span>
+              <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary shadow-sm">🧢 Crew</span>
             ) : trip.mode === "group" ? (
               <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[11px] font-semibold text-ink shadow-sm backdrop-blur">👑 Organiser</span>
             ) : null}

@@ -44,3 +44,6 @@ next-env.d.ts
 .noth-cache/
 
 /.next-prod/
+
+# shared reel videos (local storage)
+/.noth-media/

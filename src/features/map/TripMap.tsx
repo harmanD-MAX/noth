@@ -23,12 +23,18 @@ interface Props {
   onPoi?: (id: string) => void;
   onStay?: (id: string) => void;
   /** Play the lift-off: globe at origin → arc → dive into the city. */
-  liftoff?: LatLng | null;
+  liftoff?: (LatLng & { code?: string }) | null;
   /** Drive-through of one leg in 3D (car follows the real road). New key = new run. */
   play?: { key: string; from: LatLng; to: LatLng; mode: "walk" | "ride" } | null;
   onPlayDone?: () => void;
   /** destination airport — where the lift-off arc lands */
   arrivalAt?: LatLng | null;
+  /** IATA code of the destination airport, for the landing label */
+  arrivalCode?: string;
+  /** Road trip: the intro is a car driving the real road from `liftoff` (your location) to the city. */
+  liftoffDrive?: boolean;
+  /** name of where a road trip starts, for its label */
+  startName?: string;
   onLiftoffDone?: () => void;
   /** Extra space (px) the bottom sheet covers, so fits keep content visible. */
   bottomInset: number;
@@ -58,7 +64,7 @@ export function TripMap(props: Props) {
     look: "street",
     dark: theme === "dark",
     center: props.liftoff ? [props.liftoff.lng, props.liftoff.lat] : [props.center.lng, props.center.lat],
-    zoom: props.liftoff ? 2.2 : 11,
+    zoom: props.liftoff ? 5.6 : 11,
     pitch: 0,
     maxPitch: 60,
   });
@@ -68,12 +74,13 @@ export function TripMap(props: Props) {
   const latest = useRef(props);
   latest.current = props;
 
-  /* ---------- lift-off ---------- */
+  /* ---------- lift-off: home airport → (camera rides with the plane) → destination airport → city ---------- */
   useEffect(() => {
     if (!map || !ready || !props.liftoff) return;
+    if (props.liftoffDrive) return driveIntro(map, props.liftoff, latest, playing);
     const from = props.liftoff;
     const to = props.arrivalAt ?? props.center;
-    const arc = flightArc(from, to, 140);
+    const arc = flightArc(from, to, 240);
     playing.current = true;
     setGeoJSON(map, "liftoff", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [arc[0]!] } });
     if (!map.getLayer("liftoff")) {
@@ -92,70 +99,133 @@ export function TripMap(props: Props) {
         layout: { "line-cap": "round", "line-join": "round" },
       });
     }
-    // A plane rides the head of the line.
+    // Faint dotted route ahead so you can see where the plane is going.
+    setGeoJSON(map, "liftoff-path", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: arc } });
+    if (!map.getLayer("liftoff-path")) {
+      map.addLayer(
+        {
+          id: "liftoff-path",
+          type: "line",
+          source: "liftoff-path",
+          paint: { "line-color": "#ffffff", "line-width": 2, "line-opacity": 0.55, "line-dasharray": [1, 2] },
+          layout: { "line-cap": "round" },
+        },
+        "liftoff-glow",
+      );
+    }
+    for (const id of ["liftoff", "liftoff-glow", "liftoff-path"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "visible");
+    map.setPaintProperty("liftoff", "line-color", "#ff4f00");
+    map.setPaintProperty("liftoff-glow", "line-color", "#ff4f00");
+    map.setPaintProperty("liftoff-glow", "line-opacity", 0.18);
+
     let cancelled = false;
     let plane: Marker | null = null;
-    void import("maplibre-gl").then(({ default: maplibregl }) => {
+    const pins: Marker[] = [];
+    // The plane is created synchronously-ish before the flight starts, parked on the departure airport.
+    const planeReady = import("maplibre-gl").then(({ default: maplibregl }) => {
       if (cancelled || !alive(map)) return;
       const el = document.createElement("div");
       el.className = "noth-plane";
       el.innerHTML = ICON_PLANE;
       plane = new maplibregl.Marker({ element: el }).setLngLat(arc[0]!).addTo(map);
+      const pin = (at: [number, number], label: string, kind: "from" | "to") => {
+        const p = document.createElement("div");
+        p.className = `noth-airport is-${kind}`;
+        p.innerHTML = `<span></span><b>${escapeHtml(label)}</b>`;
+        pins.push(new maplibregl.Marker({ element: p, anchor: "left", offset: [-8, 0] }).setLngLat(at).addTo(map));
+      };
+      pin(arc[0]!, from.code ? `${from.code} · Take-off` : "Take-off", "from");
+      pin(arc[arc.length - 1]!, latest.current.arrivalCode ? `${latest.current.arrivalCode} · Landing` : "Landing", "to");
     });
+
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const spanKm = haversineKm(from, to);
+    // Cruise altitude of the camera: the longer the flight, the further out we pull back mid-route.
+    const cruise = spanKm > 9000 ? 1.5 : spanKm > 5000 ? 2.1 : spanKm > 2000 ? 2.9 : spanKm > 700 ? 3.9 : 5.2;
+    const ground = Math.max(cruise + 0.6, 5.6);
+    const flyMs = reduced ? 1 : Math.round(Math.min(7200, Math.max(4200, 3600 + spanKm * 0.35)));
+
+    // cumulative distance so the plane moves at a steady ground speed along the arc
+    const cum = [0];
+    for (let i = 1; i < arc.length; i++) cum.push(cum[i - 1]! + Math.hypot(arc[i]![0] - arc[i - 1]![0], arc[i]![1] - arc[i - 1]![1]));
+    const total = cum[cum.length - 1] || 1;
+    const at = (d: number): [number, number] => {
+      let i = 1;
+      while (i < cum.length - 1 && cum[i]! < d) i++;
+      const a = arc[i - 1]!;
+      const b = arc[i]!;
+      const f = Math.min(1, Math.max(0, (d - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1e-9)));
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    };
+
     let raf = 0;
-    const t0 = performance.now();
-    const drawMs = reduced ? 1 : 2200;
+    let t0 = 0;
     const finish = () => {
       if (!alive(map)) return;
+      pins.forEach((p) => p.getElement().classList.add("is-gone"));
       map.flyTo({
-        center: [to.lng, to.lat],
+        center: [latest.current.center.lng, latest.current.center.lat],
         zoom: 11.2,
         pitch: 48,
         bearing: -12,
-        duration: reduced ? 0 : 3600,
-        curve: 1.6,
+        duration: reduced ? 0 : 2600,
+        curve: 1.3,
         essential: true,
         padding: { top: 0, left: 0, right: 0, bottom: clampInset(map, latest.current.bottomInset) },
       });
       map.once("moveend", () => {
         playing.current = false;
         plane?.remove();
+        pins.forEach((p) => p.remove());
         safe(map, () => fitTo(map, latest.current));
-        for (const id of ["liftoff", "liftoff-glow"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+        for (const id of ["liftoff", "liftoff-glow", "liftoff-path"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
         latest.current.onLiftoffDone?.();
       });
     };
-    // Frame the arc by its great-circle midpoint (a lng/lat bbox would go "the long way" across the antimeridian).
-    const mid = arc[Math.floor(arc.length / 2)]!;
-    const spanKm = haversineKm(from, to);
-    const zoom = spanKm > 9000 ? 0.9 : spanKm > 5000 ? 1.4 : spanKm > 2000 ? 2.2 : 3.4;
-    safe(map, () => map.easeTo({ center: mid, zoom, duration: reduced ? 0 : 900 }));
-    const draw = (t: number) => {
-      if (!alive(map)) return;
-      const f = Math.min(1, (t - t0) / drawMs);
-      const n = Math.max(2, Math.round(arc.length * (1 - (1 - f) ** 2)));
-      setGeoJSON(map, "liftoff", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: arc.slice(0, n) } });
-      const head = arc[n - 1]!;
-      const prevPt = arc[Math.max(0, n - 4)]!;
+    const fly = (t: number) => {
+      if (cancelled || !alive(map)) return;
+      if (!t0) t0 = t;
+      const f = Math.min(1, (t - t0) / flyMs);
+      // ease-in-out: slow roll at take-off, cruise, gentle landing
+      const e = f < 0.5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2;
+      const d = total * e;
+      const head = at(d);
+      const ahead = at(Math.min(total, d + total * 0.01));
+      const behind = at(Math.max(0, d - total * 0.01));
+      // Draw the flown part, ending exactly under the plane.
+      const idx = cum.findIndex((c) => c > d);
+      setGeoJSON(map, "liftoff", {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: [...arc.slice(0, idx < 0 ? arc.length : Math.max(1, idx)), head] },
+      });
+      // Camera rides along: low over the departure airport, pulled back mid-flight, low again on approach.
+      const lift = Math.sin(Math.PI * e);
+      map.jumpTo({ center: head, zoom: ground + (cruise - ground) * lift, pitch: 20 + 25 * (1 - lift) });
       if (plane) {
         plane.setLngLat(head);
-        const ang = (Math.atan2(head[0] - prevPt[0], head[1] - prevPt[1]) * 180) / Math.PI;
+        // Heading in screen space (correct on the globe and with pitch).
+        const p1 = map.project(behind);
+        const p2 = map.project(ahead);
+        const ang = (Math.atan2(p2.x - p1.x, -(p2.y - p1.y)) * 180) / Math.PI;
         (plane.getElement().firstElementChild as HTMLElement | null)?.style.setProperty("transform", `rotate(${ang - 45}deg)`);
       }
-      if (f < 1) raf = requestAnimationFrame(draw);
+      if (f < 1) raf = requestAnimationFrame(fly);
       else finish();
     };
-    const start = setTimeout(() => (raf = requestAnimationFrame(draw)), reduced ? 0 : 900);
+    // Open on the departure airport, hold a beat so you see where you're leaving from, then take off.
+    safe(map, () => map.jumpTo({ center: arc[0]!, zoom: ground, pitch: 45, bearing: 0 }));
+    const start = setTimeout(() => void planeReady.then(() => !cancelled && (raf = requestAnimationFrame(fly))), reduced ? 0 : 1100);
     return () => {
       cancelled = true;
       clearTimeout(start);
       cancelAnimationFrame(raf);
       plane?.remove();
+      pins.forEach((p) => p.remove());
     };
-    // Only on first ready.
+    // Once per departure point (it can arrive a moment after the map, when we look up your home airport).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, ready]);
+  }, [map, ready, props.liftoff ? `${props.liftoff.lat},${props.liftoff.lng}` : ""]);
 
   /* ---------- play a leg: follow the road in 3D ---------- */
   useEffect(() => {
@@ -477,4 +547,133 @@ function fitTo(map: MLMap, p: Props) {
     duration: 800,
     pitch: p.mode === "plan" ? 40 : 0,
   });
+}
+
+/**
+ * Road-trip intro: a car drives the real road from where you are to the city. The camera rides behind it
+ * (pulled back on the long stretch, close at both ends); the road ahead is grey, the part driven fills in.
+ * Returns a cleanup function.
+ */
+function driveIntro(map: MLMap, from: LatLng, latest: { current: Props }, playing: { current: boolean }): () => void {
+  const to = latest.current.center;
+  let cancelled = false;
+  let raf = 0;
+  let car: Marker | null = null;
+  const pins: Marker[] = [];
+  playing.current = true;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const finish = () => {
+    if (cancelled || !alive(map)) return;
+    pins.forEach((p) => p.getElement().classList.add("is-gone"));
+    map.flyTo({
+      center: [to.lng, to.lat],
+      zoom: 11.2,
+      pitch: 48,
+      bearing: -12,
+      duration: reduced ? 0 : 2200,
+      essential: true,
+      padding: { top: 0, left: 0, right: 0, bottom: clampInset(map, latest.current.bottomInset) },
+    });
+    map.once("moveend", () => {
+      playing.current = false;
+      car?.remove();
+      pins.forEach((p) => p.remove());
+      for (const id of ["drive-path-casing", "drive-path", "drive-done"]) if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", "none");
+      safe(map, () => fitTo(map, latest.current));
+      latest.current.onLiftoffDone?.();
+    });
+  };
+
+  // Start low over your town while the road loads.
+  safe(map, () => map.jumpTo({ center: [from.lng, from.lat], zoom: 11, pitch: 50, bearing: 0 }));
+
+  void (async () => {
+    const pts: Array<[number, number]> = [
+      [Number(from.lng.toFixed(5)), Number(from.lat.toFixed(5))],
+      [Number(to.lng.toFixed(5)), Number(to.lat.toFixed(5))],
+    ];
+    const r = await fetch("/api/route", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ points: pts, profile: "car" }) })
+      .then((x) => (x.ok ? x.json() : null))
+      .catch(() => null);
+    if (cancelled || !alive(map)) return;
+    const line: Array<[number, number]> = r?.route?.coordinates?.length > 1 ? r.route.coordinates : pts;
+
+    const cum = [0];
+    for (let i = 1; i < line.length; i++) cum.push(cum[i - 1]! + haversineKm({ lng: line[i - 1]![0], lat: line[i - 1]![1] }, { lng: line[i]![0], lat: line[i]![1] }));
+    const total = cum[cum.length - 1] || 0.001;
+    const at = (d: number): [number, number] => {
+      let i = 1;
+      while (i < cum.length - 1 && cum[i]! < d) i++;
+      const a = line[i - 1]!;
+      const b = line[i]!;
+      const f = Math.min(1, Math.max(0, (d - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1e-9)));
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    };
+
+    setGeoJSON(map, "drive-path", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } });
+    setGeoJSON(map, "drive-done", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [line[0]!, line[0]!] } });
+    if (!map.getLayer("drive-path")) {
+      map.addLayer({ id: "drive-path-casing", type: "line", source: "drive-path", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 8, "line-opacity": 0.85 } });
+      map.addLayer({ id: "drive-path", type: "line", source: "drive-path", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#9aa1ad", "line-width": 4.5 } });
+      map.addLayer({ id: "drive-done", type: "line", source: "drive-done", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff4f00", "line-width": 5.5 } });
+    }
+    for (const id of ["drive-path-casing", "drive-path", "drive-done"]) map.setLayoutProperty(id, "visibility", "visible");
+    // Terrain makes the camera wait on elevation tiles every frame: off while driving.
+    const hadTerrain = !!map.getTerrain();
+    if (hadTerrain) map.setTerrain(null);
+
+    const { default: maplibregl } = await import("maplibre-gl");
+    if (cancelled || !alive(map)) return;
+    const el = document.createElement("div");
+    el.className = "noth-mover";
+    el.innerHTML = ICON_CAR;
+    car = new maplibregl.Marker({ element: el, rotationAlignment: "map", pitchAlignment: "map" }).setLngLat(line[0]!).addTo(map);
+    const pin = (p: [number, number], label: string, kind: "from" | "to") => {
+      const e = document.createElement("div");
+      e.className = `noth-airport is-${kind}`;
+      e.innerHTML = `<span></span><b>${escapeHtml(label)}</b>`;
+      pins.push(new maplibregl.Marker({ element: e, anchor: "left", offset: [-8, 0] }).setLngLat(p).addTo(map));
+    };
+    pin(line[0]!, `${latest.current.startName ?? "You"} · Start`, "from");
+    pin(line[line.length - 1]!, "Arrive", "to");
+
+    // Longer drives: pull the camera further back mid-route.
+    const cruise = total > 300 ? 8.2 : total > 120 ? 9 : total > 40 ? 10 : 11.5;
+    const ground = Math.max(cruise + 1.6, 12);
+    const ms = reduced ? 1 : Math.round(Math.min(9000, Math.max(5000, 4000 + total * 15)));
+    let bearing = 0;
+    let t0 = 0;
+    const step = (t: number) => {
+      if (cancelled || !alive(map)) return;
+      if (!t0) t0 = t;
+      const f = Math.min(1, (t - t0) / ms);
+      const e = f < 0.5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2;
+      const d = total * e;
+      const pos = at(d);
+      const ahead = at(Math.min(total, d + Math.max(0.2, total * 0.02)));
+      const target = (Math.atan2(ahead[0] - pos[0], ahead[1] - pos[1]) * 180) / Math.PI;
+      bearing += ((((target - bearing + 540) % 360) - 180) * 0.06);
+      const lift = Math.sin(Math.PI * e);
+      car?.setLngLat(pos);
+      car?.setRotation(target - bearing);
+      map.jumpTo({ center: pos, bearing, pitch: 55 - 15 * lift, zoom: ground + (cruise - ground) * lift });
+      const idx = cum.findIndex((c) => c > d);
+      setGeoJSON(map, "drive-done", { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [...line.slice(0, idx < 0 ? line.length : Math.max(1, idx)), pos] } });
+      if (f < 1) raf = requestAnimationFrame(step);
+      else {
+        if (hadTerrain && map.getSource("terrain-dem")) safe(map, () => map.setTerrain({ source: "terrain-dem", exaggeration: 1.2 }));
+        finish();
+      }
+    };
+    setTimeout(() => !cancelled && (raf = requestAnimationFrame(step)), reduced ? 0 : 700);
+  })();
+
+  return () => {
+    cancelled = true;
+    cancelAnimationFrame(raf);
+    car?.remove();
+    pins.forEach((p) => p.remove());
+    playing.current = false;
+  };
 }

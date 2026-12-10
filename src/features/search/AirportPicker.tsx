@@ -44,7 +44,7 @@ export function AirportPicker({ value, onChange }: { value: Airport | null; onCh
       </button>
       {editing && (
         <div className="border-t border-line p-2">
-          <div className="flex h-10 items-center gap-2 rounded-[10px] bg-surface-2 px-3 focus-within:shadow-[0_0_0_1px_rgba(83,58,253,0.55)]">
+          <div className="flex h-10 items-center gap-2 rounded-[10px] bg-surface-2 px-3 focus-within:shadow-[0_0_0_1px_rgba(255,90,31,0.55)]">
             <Search size={15} className="text-ink-3" />
             <input
               autoFocus
