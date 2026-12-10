@@ -46,7 +46,7 @@ export function WhenStep({ start, end, onChange, seasonFor }: Props) {
     // Phones: one column. Large screens: dates on the left, calendar on the right, all on one screen.
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-x-6">
       <div>
-        <h1 className="display text-[28px] leading-[1.15]">When?</h1>
+        <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">When?</h1>
         <p className="mt-1 text-ink-3">Rough dates are fine. You can shift them later.</p>
       </div>
 
@@ -73,7 +73,7 @@ export function WhenStep({ start, end, onChange, seasonFor }: Props) {
       </div>
 
       {/* Departure → return summary */}
-      <div className="noth-glass mt-3 flex items-center gap-3 rounded-[22px] px-4 py-3">
+      <div className="noth-glass noth-spot mt-3 flex items-center gap-3 rounded-[22px] px-4 py-3">
         <DateTile label="Depart" iso={start} />
         <div className="flex flex-1 flex-col items-center gap-1.5">
           <div className="flex items-center gap-1.5">

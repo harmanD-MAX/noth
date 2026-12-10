@@ -5,7 +5,7 @@ import { serverEnv } from "@/lib/env";
 import { withDb } from "@/lib/server/db";
 import { Trip } from "@/features/trips/schema";
 import { DeckOption, DeckParams, type DeckView, type PromoterStats } from "./types";
-import { bestDates } from "./availability";
+import { bestDates, windowDays } from "./availability";
 
 const newId = customAlphabet("23456789abcdefghjkmnpqrstuvwxyz", 10);
 
@@ -102,9 +102,13 @@ export async function getDeck(id: string, viewer: string | null): Promise<DeckVi
     // Availability mode: members mark free days; the trip takes the earliest stretch everyone can make.
     let avail: DeckView["avail"] = null;
     if (params.window && params.windowStart && params.windowEnd && params.nights) {
-      const rowsA = answers.filter((a) => a.kind === "avail").map((a) => ({ voter: a.voter, days: (a.value as string[]).filter((d) => d >= params.windowStart! && d <= params.windowEnd!) }));
+      const rowsA = answers
+        .filter((a) => a.kind === "avail")
+        .map((a) => ({ voter: a.voter, nick: a.nick, days: (a.value as string[]).filter((d) => d >= params.windowStart! && d <= params.windowEnd!) }));
       const dayCounts: Record<string, number> = {};
       for (const r of rowsA) for (const d of r.days) dayCounts[d] = (dayCounts[d] ?? 0) + 1;
+      const best = bestDates(params.windowStart, params.windowEnd, params.nights, rowsA.map((r) => r.days));
+      const span = windowDays(best.startDate, best.endDate);
       avail = {
         windowStart: params.windowStart,
         windowEnd: params.windowEnd,
@@ -112,7 +116,11 @@ export async function getDeck(id: string, viewer: string | null): Promise<DeckVi
         dayCounts,
         respondents: rowsA.length,
         mine: viewer ? rowsA.find((r) => r.voter === viewer)?.days ?? null : null,
-        best: bestDates(params.windowStart, params.windowEnd, params.nights, rowsA.map((r) => r.days)),
+        best,
+        short: rowsA
+          .map((r) => ({ nick: r.nick, you: r.voter === viewer, days: span.filter((d) => !r.days.includes(d)).length }))
+          .filter((x) => x.days > 0)
+          .sort((a, b) => a.days - b.days),
       };
     }
     const dateList = avail

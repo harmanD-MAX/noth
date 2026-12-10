@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Car, Heart, Instagram, Mountain, Plane, RotateCcw, Shuffle, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { MOODS, hiddenGem } from "./types";
+import { Magnet, StarBorder } from "@/components/fx";
 import { loadSeason, useSeason } from "@/features/season/useSeason";
 import { CROWD } from "@/features/season/types";
 import { fmtHours, type Deal } from "./match";
@@ -108,6 +109,9 @@ export function Deck({
         <RoundBtn label="Skip" onClick={() => throwCard(-1)} disabled={!top}>
           <X size={22} />
         </RoundBtn>
+        {top && (
+        <Magnet strength={0.2}>
+          <StarBorder>
         <motion.button
           whileTap={{ scale: 0.94 }}
           onClick={() => top && onPlan(top)}
@@ -116,6 +120,9 @@ export function Deck({
         >
           Plan this
         </motion.button>
+          </StarBorder>
+        </Magnet>
+        )}
         <RoundBtn label="Save" onClick={() => throwCard(1)} disabled={!top} accent>
           <Heart size={22} />
         </RoundBtn>
@@ -199,7 +206,7 @@ function CardInfo({ card, dates, airportCode }: { card: Deal; dates: { from: str
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-      className="noth-glass rounded-[20px] p-3"
+      className="noth-glass noth-spot rounded-[20px] p-3"
     >
       <div className="grid grid-cols-3 gap-2 text-center">
         <Stat icon={card.travel === "drive" ? <Car size={15} /> : <Plane size={15} />} value={`~${fmtHours(card.hours)}`} label={card.travel === "drive" ? `drive · ${card.km} km` : `flight${airportCode ? ` · ${airportCode}` : ""}`} />

@@ -46,7 +46,7 @@ export function RestoreForm() {
             <span className="grid h-12 w-12 place-items-center rounded-full bg-ok-soft text-ok">
               <ShieldCheck size={22} />
             </span>
-            <h1 className="display mt-3 text-[26px] leading-tight">Restore your trips</h1>
+            <h1 className="noth-frost font-semibold tracking-[-0.045em] mt-3 text-[34px] leading-[1.02]">Restore your trips</h1>
             <p className="mt-1 text-[14px] text-ink-3">Enter the recovery code you saved. Your trips are decrypted on this device; Noth never sees them.</p>
             <input
               value={code}

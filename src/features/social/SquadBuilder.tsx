@@ -243,7 +243,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
             >
               {step === 0 && (
                 <div>
-                  <h1 className="display text-[28px] leading-[1.15]">Where to?</h1>
+                  <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">Where to?</h1>
                   <p className="mt-1 text-ink-3">One place, or a few for the crew to swipe on. Most likes wins.</p>
                   <div className="mt-5">
                     {cards.length < 8 && (
@@ -290,7 +290,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
               {step === 1 && (
                 <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start lg:gap-x-6">
                   <div>
-                    <h1 className="display text-[28px] leading-[1.15]">How soon?</h1>
+                    <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">How soon?</h1>
                     <p className="mt-1 text-ink-3">Everyone marks the days they’re free. Noth picks the earliest stretch the whole crew can make.</p>
                   </div>
                   <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="radiogroup" aria-label="How soon">
@@ -318,7 +318,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                       </button>
                     ))}
                   </div>
-                  <div className="noth-glass mt-3 flex items-center gap-3 rounded-[22px] px-4 py-3">
+                  <div className="noth-glass noth-spot mt-3 flex items-center gap-3 rounded-[22px] px-4 py-3">
                     <div className="w-[84px] shrink-0 sm:w-[96px]">
                       <span className="text-[11px] font-medium tracking-[0.06em] text-ink-4 uppercase">From</span>
                       <span className="num mt-1 block text-[20px] leading-none font-medium sm:text-[22px]">{fmtDay(windowStart)}</span>
@@ -350,7 +350,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
 
               {step === 2 && (
                 <div>
-                  <h1 className="display text-[28px] leading-[1.15]">How does the crew travel?</h1>
+                  <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">How does the crew travel?</h1>
                   <p className="mt-1 text-ink-3">You set it for everyone. The plan, pace and hotel budget follow these.</p>
                   <div className="mt-4">
                     <StyleDials prefs={prefs} onPrefs={setPrefs} />
@@ -360,7 +360,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
 
               {step === 3 && (
                 <div>
-                  <h1 className="display text-[28px] leading-[1.15]">Who’s in?</h1>
+                  <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">Who’s in?</h1>
                   <p className="mt-1 text-ink-3">Name the trip, set the squad size, and how long friends have to answer.</p>
                   <label className="mt-4 block text-[13px] font-medium text-ink-3">
                     Trip name
@@ -382,7 +382,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                       className="noth-glass mt-1 h-11 w-full rounded-[14px] px-4 text-[16px] text-ink outline-none focus:border-ink"
                     />
                   </label>
-                  <div className="noth-glass mt-2.5 flex items-center justify-between rounded-[22px] px-4 py-2.5">
+                  <div className="noth-glass noth-spot mt-2.5 flex items-center justify-between rounded-[22px] px-4 py-2.5">
                     <span className="text-[15px] font-medium">Squad size</span>
                     <div className="flex items-center gap-3">
                       <button onClick={() => setTravelers((n) => Math.max(2, n - 1))} className="grid h-9 w-9 place-items-center rounded-full bg-ink/[0.06] text-ink transition hover:bg-ink/[0.12] active:scale-95" aria-label="Fewer">
@@ -408,7 +408,7 @@ export function SquadBuilder({ prefill = {} }: { prefill?: GroupPrefill }) {
                       ))}
                     </div>
                   </div>
-                  <div className="noth-glass mt-3 rounded-[22px] px-4 py-3">
+                  <div className="noth-glass noth-spot mt-3 rounded-[22px] px-4 py-3">
                     <div className="text-[13px] font-semibold text-ink-3">What happens next</div>
                     <p className="mt-1 text-[14px] text-ink-2">
                       You get one link for the group chat. Friends {decideNote.join(" and ")}. When time’s up, the trip is planned and lands in everyone’s trips, with

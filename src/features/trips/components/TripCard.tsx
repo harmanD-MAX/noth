@@ -9,6 +9,7 @@ import { ConfirmSheet } from "@/components/ui/ConfirmSheet";
 import { deleteTrip } from "../repo";
 import { postJson } from "@/features/social/client";
 import { Pill } from "@/components/ui/Pill";
+import { TiltCard } from "@/components/fx";
 import { countdown, daysBetween, fmtRange } from "@/lib/format";
 import type { Trip } from "../schema";
 
@@ -50,6 +51,7 @@ export function TripCard({ trip }: { trip: Trip }) {
         }}
       />
       <Link href={`/trip/${trip.id}`} className="group block">
+        <TiltCard max={8} className="rounded-[16px]">
         <div className="noth-img relative aspect-[4/3] overflow-hidden rounded-[16px] border border-line">
           {d.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -79,6 +81,7 @@ export function TripCard({ trip }: { trip: Trip }) {
             </span>
           )}
         </div>
+        </TiltCard>
         <div className="mt-2 flex items-start justify-between gap-2 px-0.5">
           <div className="min-w-0">
             <div className="truncate text-[15px] font-semibold tracking-[-0.01em]">{d.name}</div>

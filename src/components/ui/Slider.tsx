@@ -20,7 +20,7 @@ export function Slider({ label, value, min, max, step = 1, onChange, readout, hi
   const id = useId();
   const fill = `${((value - min) / (max - min)) * 100}%`;
   return (
-    <div className="noth-glass rounded-[20px] px-4 py-3">
+    <div className="noth-glass noth-spot rounded-[20px] px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-[13px] font-medium text-ink-3">
           {label}

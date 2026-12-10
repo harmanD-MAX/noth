@@ -523,3 +523,124 @@ select:focus-visible {
 
 /* Planning flows fit one screen on every device: the page never scrolls (the step area can, as a fallback). */
 .noth-fit { height: 100dvh; overflow: hidden; }
+
+/* ===================== motion kit (src/components/fx) ===================== */
+
+/* Spotlight cards: glow + lit edge that follow the pointer (vars set by <SpotlightLayer/>) */
+.noth-spot { position: relative; isolation: isolate; --mx: -999px; --my: -999px; }
+.noth-spot::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background: radial-gradient(380px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.09), transparent 45%);
+}
+.noth-spot::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; padding: 1px;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 150, 100, 0.85), rgba(170, 130, 255, 0.45) 35%, transparent 65%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+:root:not([data-theme="dark"]) .noth-spot::after { background: radial-gradient(380px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.55), transparent 45%); }
+:root:not([data-theme="dark"]) .noth-spot::before { background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 110, 60, 0.7), rgba(140, 100, 255, 0.4) 35%, transparent 65%); }
+
+/* Glow-border card (MotionSites Glow Features): gradient border via padding-box/border-box */
+.noth-glowcard { background: linear-gradient(var(--glow-fill), var(--glow-fill)) padding-box, var(--glow) border-box; --glow-fill: rgba(255, 255, 255, 0.82); }
+[data-theme="dark"] .noth-glowcard { --glow-fill: #161b2b; }
+
+/* Shiny text sweep */
+.noth-shiny {
+  background: linear-gradient(110deg, currentColor 35%, rgba(255, 255, 255, 0.95) 50%, currentColor 65%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: noth-shine 3.2s linear infinite;
+}
+:root:not([data-theme="dark"]) .noth-shiny { background-image: linear-gradient(110deg, currentColor 35%, rgba(255, 140, 90, 0.95) 50%, currentColor 65%); }
+@keyframes noth-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+/* Star border: a spark circling the edge */
+@property --noth-a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.noth-star { position: relative; display: inline-flex; border-radius: 9999px; isolation: isolate; }
+.noth-star::before {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; padding: 2px;
+  background: conic-gradient(from var(--noth-a), transparent 0 70%, rgba(255, 170, 120, 0.2) 78%, #ffd2b8 88%, #ff7a3d 94%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: noth-orbit 3.5s linear infinite;
+}
+.noth-star > * { flex: 1 1 auto; }
+@keyframes noth-orbit { to { --noth-a: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .noth-shiny, .noth-star::before { animation: none; }
+  .noth-spot::before, .noth-spot::after { display: none; }
+}
+
+/* Glare hover (React Bits Glare Hover): a light streak sweeps across primary buttons */
+.noth-glare { position: relative; overflow: hidden; isolation: isolate; }
+.noth-glare::after {
+  content: ""; position: absolute; inset: -20% auto -20% -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-18deg); transition: left 0s;
+}
+.noth-glare:hover:not(:disabled)::after { left: 130%; transition: left 0.75s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .noth-glare::after { display: none; } }
+
+/* ===================== landing v3 ===================== */
+
+/* Frosted headline fill (MotionSites "Travel Booking" titles): letters fade into the page at the bottom */
+.noth-frost {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.94) 55%, rgba(255, 255, 255, 0.66) 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  padding-bottom: 0.08em;
+}
+:root:not([data-theme="dark"]) .noth-frost { background-image: linear-gradient(180deg, #14121f 0%, #14121f 50%, rgba(20, 18, 31, 0.45) 100%); }
+
+/* Story stage: frosted glass with a warm-to-violet tint (matches the site's glass cards) */
+.noth-stage {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 110, 60, 0.16), transparent 55%),
+    radial-gradient(120% 80% at 0% 100%, rgba(120, 90, 255, 0.16), transparent 55%),
+    rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 40px 100px -40px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  color: #fff;
+  --color-ink: #fff;
+  --stage-bg: #1b2236;
+}
+:root:not([data-theme="dark"]) .noth-stage {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 120, 60, 0.14), transparent 55%),
+    radial-gradient(120% 80% at 0% 100%, rgba(120, 90, 255, 0.12), transparent 55%),
+    rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 30px 80px -40px rgba(40, 30, 90, 0.35);
+  color: inherit;
+  --color-ink: var(--ink);
+  --stage-bg: #f6f2ee;
+}
+.noth-stage-panel { background: rgba(8, 10, 22, 0.45); }
+:root:not([data-theme="dark"]) .noth-stage-panel { background: rgba(20, 18, 31, 0.82); }
+
+/* Editorial section label: hairline + number + mono caps (no pill) */
+.noth-eyebrow { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--color-ink-3, #8a8aa0); }
+.noth-eyebrow::before { content: ""; width: 36px; height: 1px; background: currentColor; opacity: 0.5; }
+.noth-eyebrow b { color: var(--color-ember, #ff5c1a); font-weight: 600; }
+
+/* Masked word rise (hero title) */
+.noth-rise { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.06em; }
+
+/* Legal pages: readable long-form text */
+.noth-legal { font-size: 16px; line-height: 1.75; color: var(--color-ink-2); }
+.noth-legal h2 { margin-top: 2.6rem; margin-bottom: 0.7rem; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; color: var(--color-ink); }
+.noth-legal p + p { margin-top: 0.9rem; }
+.noth-legal ul { margin-top: 0.6rem; display: grid; gap: 0.5rem; padding-left: 1.2rem; list-style: disc; }
+.noth-legal li::marker { color: var(--color-ember); }
+.noth-legal code { font-family: var(--font-geist-mono), monospace; font-size: 0.88em; padding: 0.1em 0.35em; border-radius: 6px; background: color-mix(in oklab, currentColor 10%, transparent); }
+.noth-legal a, .noth-legal + p a { color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* No dragging, selecting or long-press saving images anywhere */
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}

@@ -82,7 +82,7 @@ export function StaysPanel({
   if (trip.role === "crew" && trip.base) {
     const b = trip.base;
     return (
-      <div className="rounded-[16px] border border-primary bg-surface p-3">
+      <div className="noth-spot rounded-[16px] border border-primary bg-surface p-3">
         <div className="flex gap-3">
           <div className="noth-img grid h-[84px] w-[84px] shrink-0 place-items-center overflow-hidden rounded-[12px] text-ink-4">
             {b.photo ? (

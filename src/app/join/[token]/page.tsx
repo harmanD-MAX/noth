@@ -26,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
               <Users size={22} />
             </div>
             <p className="mt-4 text-[13px] font-medium uppercase tracking-[0.06em] text-ink-3">You’re invited</p>
-            <h1 className="display mt-1 text-[34px] leading-[1.05]">{res.data.dst}</h1>
+            <h1 className="noth-frost font-semibold tracking-[-0.045em] mt-1 text-[38px] leading-[1]">{res.data.dst}</h1>
             <p className="num mt-2 text-[15px] text-ink-2">
               {fmtRange(res.data.sd, res.data.ed)} · {daysBetween(res.data.sd, res.data.ed)}n · {res.data.n} travelers
             </p>

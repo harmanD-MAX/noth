@@ -184,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           onClick={() => setLoginNext(null)}
         >
           <div
-            className="relative w-full max-w-[400px] rounded-[28px] border border-line bg-surface p-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.35)] [animation:noth-rise_380ms_cubic-bezier(.2,.9,.3,1.05)_both]"
+            className="noth-glass-strong relative w-full max-w-[420px] rounded-[32px] p-8 [animation:noth-rise_380ms_cubic-bezier(.2,.9,.3,1.05)_both]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
@@ -198,18 +198,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               <X size={18} />
             </button>
 
-            <span className="grid h-12 w-12 place-items-center rounded-[16px] bg-ember-soft text-ember">
-              <Plane size={22} className="-rotate-12" />
-            </span>
-            <h2 id="noth-login-title" className="mt-5 text-[26px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">
-              Save your trip
+            <span className="noth-eyebrow">Sign in</span>
+            <h2 id="noth-login-title" className="noth-frost mt-5 text-[36px] leading-[1] font-semibold tracking-[-0.045em]">
+              Save your trip.
             </h2>
             <p className="mt-2 text-[15px] leading-[1.5] text-ink-3">Sign in once and your plans follow you to every device.</p>
 
             {configured ? (
               <a
                 href={`/api/auth/google?next=${encodeURIComponent(loginNext)}`}
-                className="mt-6 flex h-[52px] w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-surface text-[15px] font-medium text-ink transition hover:border-ink hover:bg-surface-2 active:scale-[0.99]"
+                className="noth-glare mt-7 flex h-[54px] w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-surface text-[15px] font-medium text-ink transition hover:border-ink hover:bg-surface-2 active:scale-[0.99]"
               >
                 <GoogleMark size={18} />
                 <span>Continue with Google</span>
@@ -245,15 +243,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           <form
             onSubmit={saveName}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[400px] overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_30px_80px_-20px_rgba(0,0,0,0.35)] [animation:noth-rise_380ms_cubic-bezier(.2,.9,.3,1.05)_both]"
+            className="noth-glass-strong w-full max-w-[420px] overflow-hidden rounded-[32px] [animation:noth-rise_380ms_cubic-bezier(.2,.9,.3,1.05)_both]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="noth-name-title"
           >
             <div className="relative px-7 pt-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-[12px] text-ink-3">
-                <UserCheck size={13} /> {user.email}
-              </span>
+              <span className="noth-eyebrow max-w-[85%] truncate normal-case tracking-[0.08em]">{user.email}</span>
               {!mustName && (
                 <button
                   type="button"
@@ -264,7 +260,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   <X size={18} />
                 </button>
               )}
-              <h2 id="noth-name-title" className="mt-4 text-[26px] leading-[1.1] font-semibold tracking-[-0.035em] text-ink">
+              <h2 id="noth-name-title" className="noth-frost mt-5 text-[34px] leading-[1.02] font-semibold tracking-[-0.045em]">
                 What should we call you?
               </h2>
               <p className="mt-2 text-[15px] text-ink-3">Shown when you share trips and on your crew list.</p>

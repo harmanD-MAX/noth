@@ -92,7 +92,7 @@ export function InviteCard({ trip, isCrew = false }: { trip: Trip; isCrew?: bool
   const empty = Math.max(0, trip.travelers - joined);
 
   return (
-    <div className="rounded-[16px] border border-line bg-surface p-4">
+    <div className="noth-spot rounded-[16px] border border-line bg-surface p-4">
       <div className="flex items-center justify-between">
         <div className="text-[15px] font-semibold">Crew</div>
         <div className="text-[13px] text-ink-3">

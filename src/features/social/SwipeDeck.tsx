@@ -4,16 +4,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react";
-import { Check, ChevronLeft, ChevronRight, Crown, Heart, Link2, Loader2, Share2, Star, Timer, Users, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Crown, Heart, Link2, Loader2, Plane, Share2, Star, Timer, Users, X } from "lucide-react";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { cn } from "@/lib/cn";
+import { useSeason } from "@/features/season/useSeason";
+import { CROWD } from "@/features/season/types";
+import { haversineKm } from "@/lib/geo";
+
 import { daysBetween, fmtRange } from "@/lib/format";
 import { wm } from "@/lib/img";
 import { ensureDeviceId } from "@/features/session/client";
 import { useOrigin } from "@/features/search/useOrigin";
 import { getNick, joinDeckTrip, myDecks, planDeckTrip, postJson, promoter, rememberDeck, setNick, shareLink, trackRef } from "./client";
 import { Confetti } from "./Confetti";
-import { windowDays } from "./availability";
+import { longestRun, windowDays } from "./availability";
 import { monthGrid } from "@/features/create-trip/steps/RangeCalendar";
 import { SWIPE_EMOJI, type DeckOption, type DeckView } from "./types";
 
@@ -171,7 +175,7 @@ export function SwipeDeck({ id }: { id: string }) {
     <Shell>
       <Confetti fire={celebrate} />
       <div className="text-center">
-        <h1 className="display text-[26px] leading-tight">{deck.title}</h1>
+        <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[30px] leading-[1.05]">{deck.title}</h1>
         <p className="num mt-1 text-[13px] text-ink-3">
           {deck.avail
             ? `${deck.avail.nights} nights, within the next ${deck.params.window === "week" ? "week" : deck.params.window === "month" ? "month" : "2 months"}`
@@ -221,7 +225,7 @@ export function SwipeDeck({ id }: { id: string }) {
         <AvailPoll avail={deck.avail} initial={myAvail ?? deck.avail.mine ?? []} onDone={saveAvail} />
       ) : stage === "places" && top ? (
         <>
-          <div className="relative mx-auto mt-5 aspect-[3/4] w-full max-w-[380px]">
+          <div className="relative mx-auto mt-8 aspect-[4/5] w-full max-w-[350px]">
             <AnimatePresence>
               {queue
                 .slice(0, 3)
@@ -230,6 +234,7 @@ export function SwipeDeck({ id }: { id: string }) {
                   <SwipeCard
                     key={x.i}
                     option={x.o}
+                    tilt={TILT[x.i % TILT.length]!}
                     depth={arr.length - 1 - k}
                     onVote={(v) => vote(x.i, v)}
                     emoji={x.i === top.i ? emoji : null}
@@ -252,6 +257,17 @@ export function SwipeDeck({ id }: { id: string }) {
               )}
             </AnimatePresence>
           </div>
+
+          <OptionInfo
+            option={top.o}
+            dates={
+              deck.avail
+                ? { from: deck.avail.best.startDate, to: deck.avail.best.endDate }
+                : deck.dateOptions[0]
+                  ? { from: deck.dateOptions[0].startDate, to: deck.dateOptions[0].endDate }
+                  : null
+            }
+          />
 
           {/* emoji reactions ride along with your next swipe */}
           <div className="mx-auto mt-4 flex max-w-[380px] justify-center gap-1.5">
@@ -366,30 +382,87 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SwipeCard({ option, depth, onVote, emoji, force }: { option: DeckOption; depth: number; onVote: (v: Vote) => void; emoji: string | null; force: { dir: 1 | -1; v: Vote } | null }) {
+const TILT = [-2.5, 1.8, -1.2, 2.2, -1.8, 1.2];
+
+/** A place as a photo print (same look as Discover): photo, caption strip, the details in a panel under the stack. */
+function SwipeCard({ option, depth, tilt, onVote, emoji, force }: { option: DeckOption; depth: number; tilt: number; onVote: (v: Vote) => void; emoji: string | null; force: { dir: 1 | -1; v: Vote } | null }) {
+  const isTop = depth === 0;
   return (
-    <SwipeShell depth={depth} onVote={onVote} force={force} yes="I’M IN" no="NOPE" corner={emoji}>
-      {option.photo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={wm(option.photo, 800)} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-950" />
-      )}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-5 pt-24 text-white">
-        <div className="text-[13px] font-medium opacity-85">{option.country}</div>
-        <div className="display text-[38px] leading-[1.02]">{option.name}</div>
-        {option.extract && <p className="mt-2 line-clamp-3 text-[14px] leading-snug opacity-90">{option.extract}</p>}
-        {option.airport && (
-          <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-medium backdrop-blur">✈️ fly into {option.airport.code}</div>
+    <SwipeShell depth={depth} tilt={tilt} onVote={onVote} force={force} yes="I’M IN" no="NOPE" corner={emoji}>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[14px] bg-ink/[0.06]">
+        {option.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={wm(option.photo, 800)} alt="" draggable={false} referrerPolicy="no-referrer" className={cn("absolute inset-0 h-full w-full object-cover", !isTop && "scale-110 blur-xl brightness-75")} />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 to-neutral-950" />
         )}
       </div>
+      <div className={cn("flex h-[64px] shrink-0 items-center justify-between gap-3 px-2", !isTop && "invisible")}>
+        <span className="truncate font-serif text-[30px] leading-none italic">{option.name}</span>
+        <span className="shrink-0 font-mono text-[11px] tracking-[0.12em] text-ink-3 uppercase">{option.country}</span>
+      </div>
     </SwipeShell>
+  );
+}
+
+/** The top card's details, readable, under the stack (same tiles as Discover: getting there, weather, crowds). */
+function OptionInfo({ option, dates }: { option: DeckOption; dates: { from: string; to: string } | null }) {
+  const { origin } = useOrigin();
+  const season = useSeason(dates ? { lat: option.lat, lng: option.lng, cc: option.countryCode, qid: option.wikidata, name: option.name, from: dates.from, to: dates.to } : null);
+  const sum = season?.summary;
+  const km = origin?.lat !== undefined && origin?.lng !== undefined ? haversineKm({ lat: origin.lat, lng: origin.lng }, option) : null;
+  const flyH = km !== null ? km / 750 + 0.8 : null;
+  return (
+    <motion.div
+      key={option.name}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+      className="noth-glass noth-spot mx-auto mt-6 w-full max-w-[380px] rounded-[20px] p-3"
+    >
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Tile
+          icon={<Plane size={15} />}
+          value={flyH !== null && km! > 150 ? `~${flyH < 1.5 ? "1h" : `${Math.round(flyH)}h`}` : option.airport?.code ?? "—"}
+          label={option.airport ? (origin ? `${origin.code} → ${option.airport.code}` : `fly into ${option.airport.code}`) : origin ? `from ${origin.code}` : "getting there"}
+        />
+        {season === undefined && dates ? (
+          <>
+            <div className="noth-skel h-[52px] rounded-[12px]" />
+            <div className="noth-skel h-[52px] rounded-[12px]" />
+          </>
+        ) : (
+          <>
+            <Tile icon={<span className="text-[15px] leading-none">{sum?.verdict?.emoji ?? "🌤️"}</span>} value={sum?.tmax !== undefined ? `${sum.tmax}°` : "—"} label={sum?.verdict?.label ?? "weather"} />
+            <Tile
+              icon={<span className="h-2.5 w-2.5 rounded-full" style={{ background: sum ? CROWD[sum.crowd].dot : "#999" }} />}
+              value={sum ? CROWD[sum.crowd].label : "—"}
+              label={sum?.reasons[0] ?? "crowds"}
+            />
+          </>
+        )}
+      </div>
+      {option.extract && <p className="mt-3 line-clamp-3 px-1 text-[13px] leading-[1.55] text-ink-2">{option.extract}</p>}
+    </motion.div>
+  );
+}
+
+function Tile({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
+  return (
+    <div className="min-w-0 rounded-[12px] bg-ink/[0.04] px-2 py-1.5">
+      <div className="flex items-center justify-center gap-1.5 text-[15px] font-semibold">
+        {icon}
+        <span className="truncate">{value}</span>
+      </div>
+      <div className="truncate text-[11px] text-ink-3">{label}</div>
+    </div>
   );
 }
 
 /** Tinder mechanics shared by every deck: drag/fling, tilt, YES/NO stamps, stacked depth. */
 function SwipeShell({
   depth,
+  tilt = 0,
   onVote,
   force,
   yes,
@@ -398,6 +471,7 @@ function SwipeShell({
   children,
 }: {
   depth: number;
+  tilt?: number;
   onVote: (v: Vote) => void;
   force: { dir: 1 | -1; v: Vote } | null;
   yes: string;
@@ -406,7 +480,7 @@ function SwipeShell({
   children: React.ReactNode;
 }) {
   const x = useMotionValue(0);
-  const rotate = useTransform(x, [-220, 220], [-16, 16]);
+  const rotate = useTransform(x, [-220, 220], [-16 + tilt, 16 + tilt]);
   const yesO = useTransform(x, [30, 120], [0, 1]);
   const noO = useTransform(x, [-120, -30], [1, 0]);
   const gone = useRef(false);
@@ -430,8 +504,8 @@ function SwipeShell({
     <motion.div
       className="absolute inset-0 touch-none select-none"
       style={{ x, rotate, zIndex: 10 - depth }}
-      initial={{ scale: 0.9, y: 24, opacity: 0 }}
-      animate={{ scale: 1 - depth * 0.05, y: depth * 14, opacity: 1 }}
+      initial={{ scale: 1.2, y: -20, opacity: 0 }}
+      animate={{ scale: 1 - depth * 0.05, y: -depth * 14, opacity: depth > 1 ? 0.6 : 1 }}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
       transition={{ type: "spring", stiffness: 320, damping: 28 }}
       drag={isTop ? "x" : false}
@@ -440,7 +514,7 @@ function SwipeShell({
       onDragEnd={onEnd}
       whileDrag={{ scale: 1.03 }}
     >
-      <div className="relative h-full w-full overflow-hidden rounded-[28px] bg-surface-2 shadow-[0_24px_60px_-20px_rgba(6,27,49,0.45)]">
+      <div className="noth-glass-strong relative flex h-full w-full flex-col rounded-[22px] p-2.5 pb-0 shadow-[0_26px_50px_-18px_rgba(0,0,0,0.55)]">
         {children}
         {isTop && (
           <>
@@ -494,11 +568,11 @@ function AvailPoll({ avail, initial, onDone }: { avail: NonNullable<DeckView["av
       <div className="text-center">
         <div className="text-[20px] font-semibold tracking-[-0.02em]">When are you free?</div>
         <p className="mt-1 text-[13px] text-ink-3">
-          Tap every day you could travel. The trip is {avail.nights} night{avail.nights > 1 ? "s" : ""}; Noth picks the earliest stretch the whole crew can make.
+          The trip is {avail.nights} night{avail.nights > 1 ? "s" : ""}, so it needs <b className="font-semibold text-ink">{avail.nights + 1} days in a row</b> (arrive → leave). Tap every day you could travel; Noth picks the stretch most of the crew can make.
         </p>
       </div>
 
-      <div className="noth-glass mt-4 rounded-[22px] p-4">
+      <div className="noth-glass noth-spot mt-4 rounded-[22px] p-4">
         <div className="flex items-center justify-between">
           <button
             onClick={() => shift(-1)}
@@ -605,6 +679,11 @@ function AvailPoll({ avail, initial, onDone }: { avail: NonNullable<DeckView["av
           </span>
         </div>
       </div>
+      {free.size > 0 && longestRun([...free]) < avail.nights + 1 && (
+        <p className="mt-3 rounded-[12px] bg-warn-soft px-3 py-2 text-center text-[12px] text-ink">
+          Your longest run is {longestRun([...free])} day{longestRun([...free]) > 1 ? "s" : ""}. This trip needs {avail.nights + 1} in a row: add the day you’d fly home?
+        </p>
+      )}
       <button
         onClick={() => onDone([...free].sort())}
         disabled={free.size === 0}
@@ -689,7 +768,7 @@ function Results({ deck, voted, onEditAvail }: { deck: DeckView; voted: Record<n
       </ul>
       {deck.avail && (
         <div className="mt-4 rounded-[16px] border border-primary bg-white p-3.5">
-          <div className="text-[13px] font-semibold text-ink-2">📅 {deck.closed ? "Trip dates" : "Earliest dates that work"}</div>
+          <div className="text-[13px] font-semibold text-ink-2">📅 {deck.closed ? "Trip dates" : "Best dates so far"}</div>
           <div className="num mt-1 text-[20px] font-semibold">
             {fmtRange(deck.avail.best.startDate, deck.avail.best.endDate)} · {deck.avail.nights}n
           </div>
@@ -697,9 +776,19 @@ function Results({ deck, voted, onEditAvail }: { deck: DeckView; voted: Record<n
             {deck.avail.respondents === 0
               ? "Nobody has shared their days yet."
               : deck.avail.best.free === deck.avail.best.of
-                ? `All ${deck.avail.best.of} who answered are free ✅`
-                : `${deck.avail.best.free} of ${deck.avail.best.of} are free — the most Noth could find`}
+                ? `All ${deck.avail.best.of} who answered are free for the whole trip ✅`
+                : `${deck.avail.best.free} of ${deck.avail.best.of} free for all ${deck.avail.nights + 1} days.`}
           </div>
+          {deck.avail.short.length > 0 && (
+            <ul className="mt-2.5 grid gap-1.5">
+              {deck.avail.short.slice(0, 4).map((p, i) => (
+                <li key={i} className="flex items-start gap-2 rounded-[12px] bg-warn-soft px-3 py-2 text-[13px] text-ink">
+                  <span>{p.days === 1 ? "🫠" : "🚨"}</span>
+                  <span>{roast(p, i)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {!deck.closed && (
             <button onClick={onEditAvail} className="mt-2 text-[13px] font-semibold text-primary underline underline-offset-4">
               Change my days
@@ -709,6 +798,21 @@ function Results({ deck, voted, onEditAvail }: { deck: DeckView; voted: Record<n
       )}
     </div>
   );
+}
+
+/** A cheeky nudge for whoever's short on days (rotates so a crew doesn't see the same joke twice). */
+function roast(p: { nick: string | null; you: boolean; days: number }, i: number) {
+  const who = p.you ? "You" : p.nick ?? "Someone";
+  const n = `${p.days} day${p.days > 1 ? "s" : ""}`;
+  if (p.you)
+    return [`You’re ${n} short. Your boss will survive without you, promise.`, `You’re missing ${n}. Time to “feel a cold coming on”? 🤧`][i % 2]!;
+  const lines = [
+    `${who} is ${n} short. ${who}, tell work to take a hike. 🥾`,
+    `${who} can’t make ${n}. Someone hide ${who}’s laptop. 💻🙅`,
+    `${who} is missing ${n}. The spreadsheets can wait, ${who}. 📊😴`,
+    `${who} is ${n} short. Main character energy only, ${who}: book the leave. ✈️`,
+  ];
+  return lines[i % lines.length]!;
 }
 
 function NickSheet({ onDone }: { onDone: (n: string | null) => void }) {

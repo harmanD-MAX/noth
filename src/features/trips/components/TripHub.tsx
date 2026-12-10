@@ -300,7 +300,7 @@ export function TripHub({ id, shared }: { id: string; shared?: { trip: Trip; ref
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="display truncate text-[22px] leading-tight">{d.name}</h1>
+          <h1 className="noth-frost font-semibold tracking-[-0.045em] truncate text-[24px] leading-tight">{d.name}</h1>
           <div className="num flex items-center gap-1.5 truncate text-[12px] text-ink-3">
             {fmtRange(trip.startDate, trip.endDate)} · {data.days}d · {trip.mode === "solo" ? "solo" : `${trip.travelers} pax`}
           </div>

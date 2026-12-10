@@ -8,7 +8,7 @@ type Variant = "primary" | "secondary" | "ghost";
 type Size = "md" | "lg" | "sm";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover disabled:bg-line-strong disabled:text-ink-3",
+  primary: "noth-glare bg-primary text-on-primary hover:bg-primary-hover disabled:bg-line-strong disabled:text-ink-3",
   secondary: "bg-surface text-ink border border-line hover:border-line-strong disabled:opacity-50",
   ghost: "text-ink hover:bg-overlay disabled:opacity-50",
 };

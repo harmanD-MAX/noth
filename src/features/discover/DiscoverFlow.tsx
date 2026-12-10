@@ -185,11 +185,11 @@ export function DiscoverFlow() {
             >
               {step === 0 && (
                 <div>
-                  <h1 className="display text-[28px] leading-[1.15]">No idea where? Same.</h1>
+                  <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">No idea where? Same.</h1>
                   <p className="mt-1 text-ink-3">Three taps and we’ll deal you places in {countryName} that fit your mood.</p>
 
                   {/* Where you are */}
-                  <div className="noth-glass mt-4 flex items-center gap-3 rounded-[20px] px-4 py-3">
+                  <div className="noth-glass noth-spot mt-4 flex items-center gap-3 rounded-[20px] px-4 py-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-on-ink">
                       <MapPin size={17} />
                     </span>
@@ -266,7 +266,7 @@ export function DiscoverFlow() {
                         aria-checked={reach === k}
                         onClick={() => setReach(k)}
                         className={cn(
-                          "noth-glass flex items-center gap-3 rounded-[20px] p-3.5 text-left transition-colors",
+                          "noth-glass noth-spot flex items-center gap-3 rounded-[20px] p-3.5 text-left transition-colors",
                           reach === k && "border-ink! shadow-[inset_0_0_0_1px_var(--ink)]",
                         )}
                       >
@@ -285,7 +285,7 @@ export function DiscoverFlow() {
 
               {step === 1 && (
                 <div>
-                  <h1 className="display text-[28px] leading-[1.15]">What’s the mood?</h1>
+                  <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">What’s the mood?</h1>
                   <p className="mt-1 text-ink-3">Pick as many as you like.</p>
                   <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {MOODS.map((m, i) => {
@@ -382,9 +382,23 @@ export function DiscoverFlow() {
                                   ))}
                                 </AnimatePresence>
                               </div>
-                              <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">
-                                <span className="num font-semibold text-ink">{saved.length}</span> saved · tap one to plan
-                              </span>
+                              {saved.length === 1 ? (
+                                <>
+                                  <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">
+                                    <span className="font-semibold text-ink">{saved[0]!.name}</span> saved
+                                  </span>
+                                  <button
+                                    onClick={() => plan(saved[0]!)}
+                                    className="noth-glare inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-on-ink hover:opacity-90"
+                                  >
+                                    Plan it <ArrowRight size={14} />
+                                  </button>
+                                </>
+                              ) : (
+                                <span className="min-w-0 flex-1 truncate text-[13px] text-ink-2">
+                                  <span className="num font-semibold text-ink">{saved.length}</span> saved · tap one to plan
+                                </span>
+                              )}
                               {saved.length >= 2 && (
                                 <button onClick={crew} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-on-ink hover:opacity-85">
                                   <Users size={14} /> Crew vote

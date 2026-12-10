@@ -79,7 +79,7 @@ function RoadTrip({ trip }: { trip: Trip }) {
   const m = leg ? leg.minutes % 60 : 0;
   const maps = `https://www.google.com/maps/dir/?api=1&origin=${home.lat},${home.lng}&destination=${to.lat},${to.lng}&travelmode=driving`;
   return (
-    <div className="noth-glass rounded-[20px] p-4">
+    <div className="noth-glass noth-spot rounded-[20px] p-4">
       <div className="flex items-center gap-2 text-[12px] font-semibold tracking-[0.04em] text-ink-4 uppercase">
         <Car size={14} /> Road trip
       </div>
@@ -296,7 +296,7 @@ function FlightResults({ trip, data, loading, onBooked, onUnbook, readOnly }: Pr
   return (
     <div>
       {/* Flighty-style route header */}
-      <div className="rounded-[16px] border border-line bg-surface p-4">
+      <div className="noth-spot rounded-[16px] border border-line bg-surface p-4">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center">
           <div>
             <div className="num text-[28px] leading-none font-semibold">{from.code}</div>
@@ -374,7 +374,7 @@ function FlightResults({ trip, data, loading, onBooked, onUnbook, readOnly }: Pr
                 target="_blank"
                 rel="noopener noreferrer nofollow"
                 onClick={() => !readOnly && prompt.track(flightItem(o.airline))}
-                className="flex items-start gap-3 rounded-[16px] border border-line bg-surface p-3 transition-colors hover:border-line-strong"
+                className="flex items-start gap-3 noth-spot rounded-[16px] border border-line bg-surface p-3 transition-colors hover:border-line-strong"
               >
                 <div className="num grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-[12px] font-semibold">{o.airline}</div>
                 <div className="min-w-0 flex-1">

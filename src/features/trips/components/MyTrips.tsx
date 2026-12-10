@@ -16,6 +16,10 @@ export function MyTrips() {
   const today = todayISO();
   const [decks, setDecks] = useState<DeckRef[]>([]);
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  // /trips?tab=past opens straight on past trips (footer link)
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("tab") === "past") setTab("past");
+  }, []);
   useEffect(() => setDecks(myDecks().filter((d) => !d.tripId)), []);
 
   const upcoming = useMemo(() => (trips ?? []).filter((t) => t.endDate >= today), [trips, today]);
@@ -29,10 +33,8 @@ export function MyTrips() {
       <main className="mx-auto max-w-[1200px] px-4 pt-14 pb-24">
         <Reveal className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <span className="noth-glass inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] font-medium text-ink-2">
-              <Plane size={14} /> Your travel
-            </span>
-            <h1 className="mt-4 text-[44px] leading-[1] font-semibold tracking-[-0.045em] md:text-[56px]">My trips</h1>
+            <span className="noth-eyebrow">Your travel</span>
+            <h1 className="noth-frost mt-5 text-[48px] leading-[1] font-semibold tracking-[-0.05em] md:text-[64px]">My trips</h1>
             <p className="mt-3 text-[16px] text-ink-3">Everything you&apos;ve planned, saved on this device.</p>
           </div>
           <div className="flex items-center gap-3">
@@ -60,7 +62,7 @@ export function MyTrips() {
             ))}
           </div>
         ) : list.length === 0 ? (
-          <Reveal className="noth-glass mt-10 grid place-items-center rounded-[28px] px-6 py-20 text-center">
+          <Reveal className="noth-glass noth-spot mt-10 grid place-items-center rounded-[28px] px-6 py-20 text-center">
             <span className="grid h-14 w-14 place-items-center rounded-[18px] bg-ink text-on-ink">
               <Plane size={24} className="-rotate-12" />
             </span>
@@ -77,7 +79,7 @@ export function MyTrips() {
         ) : (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((t, i) => (
-              <Reveal key={t.id} delay={i * 0.05} className="noth-glass noth-lift rounded-[24px] p-2.5 pb-3">
+              <Reveal key={t.id} delay={i * 0.05} className="noth-glass noth-spot noth-lift rounded-[24px] p-2.5 pb-3">
                 <TripCard trip={t} />
               </Reveal>
             ))}
@@ -89,7 +91,7 @@ export function MyTrips() {
             <h2 className="text-[22px] font-semibold tracking-[-0.03em]">Squad votes</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {decks.map((d) => (
-                <Link key={d.id} href={`/v/${d.id}`} className="noth-glass noth-lift group flex items-center gap-3 rounded-[20px] p-4">
+                <Link key={d.id} href={`/v/${d.id}`} className="noth-glass noth-spot noth-lift group flex items-center gap-3 rounded-[20px] p-4">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-ink text-on-ink">
                     <Vote size={18} />
                   </span>

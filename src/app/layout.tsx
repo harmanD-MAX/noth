@@ -5,6 +5,7 @@ import { BackupSync } from "@/features/backup/BackupSync";
 import { SwRegister } from "@/components/SwRegister";
 import { AuthProvider } from "@/features/auth/AuthContext";
 import { ThemeProvider } from "@/features/theme/ThemeProvider";
+import { ClickSparkLayer, ImageGuard, SpotlightLayer } from "@/components/fx";
 
 const sans = Geist({ variable: "--font-geist", subsets: ["latin"], display: "swap" });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], display: "swap" });
@@ -42,6 +43,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {children}
             <BackupSync />
             <SwRegister />
+            <SpotlightLayer />
+            <ClickSparkLayer />
+            <ImageGuard />
           </AuthProvider>
         </ThemeProvider>
       </body>

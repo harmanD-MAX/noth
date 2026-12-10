@@ -19,10 +19,10 @@ export function WhereStep({ destination, loading, onPick, onClear }: Props) {
   if (!destination) {
     return (
       <div>
-        <h1 className="display text-[28px] leading-[1.15]">Where to?</h1>
+        <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">Where to?</h1>
         <p className="mt-1 text-ink-3">Any city, island, region or country.</p>
         <PlaceSearch className="mt-5" onPick={onPick} autoFocus size="md" />
-        <Link href="/discover" className="noth-glass mt-3 flex items-center gap-3 rounded-[20px] p-3 transition hover:-translate-y-0.5">
+        <Link href="/discover" className="noth-glass noth-spot mt-3 flex items-center gap-3 rounded-[20px] p-3 transition hover:-translate-y-0.5">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-ink text-on-ink">
             <Dices size={18} />
           </span>
@@ -65,7 +65,7 @@ export function WhereStep({ destination, loading, onPick, onClear }: Props) {
               </span>
             )}
           </div>
-          <h1 className="display mt-1 text-[44px] leading-[0.98]">{destination.name}</h1>
+          <h1 className="noth-frost font-semibold tracking-[-0.045em] mt-1 text-[48px] leading-[0.95] tracking-[-0.05em]">{destination.name}</h1>
           {destination.extract ? (
             <p className="mt-2 line-clamp-3 text-[14px] leading-[1.45] text-white/85">{destination.extract}</p>
           ) : loading ? (

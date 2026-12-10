@@ -79,7 +79,7 @@ export function RangeCalendar({
   const cells = monthGrid(view.y, view.m);
 
   return (
-    <div className="noth-glass rounded-[22px] p-3 sm:p-4">
+    <div className="noth-glass noth-spot rounded-[22px] p-3 sm:p-4">
       <div className="flex items-center justify-between">
         <button
           onClick={() => shift(-1)}

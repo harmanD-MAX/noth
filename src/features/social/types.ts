@@ -57,7 +57,9 @@ export interface DeckView {
     dayCounts: Record<string, number>;
     respondents: number;
     mine: string[] | null;
-    best: { startDate: string; endDate: string; free: number; of: number };
+    best: { startDate: string; endDate: string; free: number; almost: number; of: number };
+    /** who can't make every day of the best stretch, and how many days they're short */
+    short: Array<{ nick: string | null; you: boolean; days: number }>;
   } | null;
   /** crew median of everyone's trip style (organiser's if nobody voted) */
   style: { pace: number; budget: number; vibe: number; votes: number };

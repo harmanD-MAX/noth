@@ -44,7 +44,7 @@ export function DialsCard({ trip }: { trip: Trip }) {
   ];
 
   return (
-    <div className="overflow-hidden rounded-[16px] border border-line bg-surface">
+    <div className="overflow-hidden noth-spot rounded-[16px] border border-line bg-surface">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-stretch text-left">
         {cells.map((c, i) => (
           <div key={c.k} className={cn("min-w-0 flex-1 px-3 py-2.5", i > 0 && "border-l border-line")}>

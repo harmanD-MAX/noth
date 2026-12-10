@@ -42,7 +42,7 @@ const OPTIONS = [
 export function WhoStep({ mode, travelers, onChange, origin, onOrigin, home, travel = "fly", onTravel, canFly = true, destName }: Props) {
   return (
     <div>
-      <h1 className="display text-[28px] leading-[1.15]">Who’s going?</h1>
+      <h1 className="noth-frost font-semibold tracking-[-0.045em] text-[34px] leading-[1.02] md:text-[40px]">Who’s going?</h1>
       <p className="mt-1 text-ink-3">This shapes everything Noth suggests.</p>
 
       <div className="mt-5 grid gap-3">
@@ -109,7 +109,7 @@ export function WhoStep({ mode, travelers, onChange, origin, onOrigin, home, tra
       )}
 
       {home && onTravel && !canFly && (
-        <div className="noth-glass mt-3 flex items-center gap-3 rounded-[20px] px-4 py-3">
+        <div className="noth-glass noth-spot mt-3 flex items-center gap-3 rounded-[20px] px-4 py-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-ink text-on-ink">
             <Car size={18} />
           </span>
@@ -121,7 +121,7 @@ export function WhoStep({ mode, travelers, onChange, origin, onOrigin, home, tra
       )}
 
       {home && onTravel && canFly && (
-        <div className="noth-glass mt-3 rounded-[20px] p-1.5">
+        <div className="noth-glass noth-spot mt-3 rounded-[20px] p-1.5">
           <div className="px-2.5 pt-1.5 pb-1 text-[12px] font-medium text-ink-3">Getting there</div>
           <div className="grid grid-cols-2 gap-1">
             {(
